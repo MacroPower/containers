@@ -8,10 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"dagger.io/dagger/core"
-	"golang.org/x/sync/errgroup"
 
 	"dagger/mirror/internal/dagger/clients/image"
 )
@@ -23,10 +23,12 @@ var (
 	errDuplicate = errors.New("duplicate mirror")
 	// errNoDigest indicates that an image does not pin a digest.
 	errNoDigest = errors.New("image without a digest")
+	// errPlatform indicates that an image does not support a platform.
+	errPlatform = errors.New("missing platform")
 )
 
 // platforms lists the platforms that each upstream image must support.
-var platforms = []core.Platform{"linux/amd64", "linux/arm64"}
+var platforms = []string{"linux/amd64", "linux/arm64"}
 
 // Mirror copies upstream images.
 type Mirror struct{}
@@ -71,32 +73,49 @@ func (m *Mirror) Copy(
 }
 
 // Test verifies that each image has a mirror of its own, pins a digest, and
-// supports each platform.
+// supports each platform. It reads an image from the upstream registry only
+// when the mirror does not hold the digest yet, to avoid the rate limits of the
+// upstream registry.
 //
 // +check
 func (m *Mirror) Test(ctx context.Context) error {
+	module := image.New()
+	registry, err := module.Registry(ctx)
+	if err != nil {
+		return fmt.Errorf("read registry: %w", err)
+	}
+
 	seen := make(map[string]bool)
-	g, gCtx := errgroup.WithContext(ctx)
+	var errs []error
 	for _, source := range images {
 		name := mirrorName(source)
 		if seen[name] {
-			return fmt.Errorf("%w: %s", errDuplicate, name)
+			errs = append(errs, fmt.Errorf("%w: %s", errDuplicate, name))
+			continue
 		}
 		seen[name] = true
-		if !strings.Contains(source, "@sha256:") {
-			return fmt.Errorf("%w: %s", errNoDigest, source)
+
+		_, digest, ok := strings.Cut(source, "@")
+		if !ok {
+			errs = append(errs, fmt.Errorf("%w: %s", errNoDigest, source))
+			continue
+		}
+		repository, _, _ := strings.Cut(name, ":")
+		got, err := module.Platforms(ctx, registry+"/mirror/"+repository+"@"+digest)
+		if err != nil {
+			got, err = module.Platforms(ctx, source)
+		}
+		if err != nil {
+			errs = append(errs, err)
+			continue
 		}
 		for _, platform := range platforms {
-			g.Go(func() error {
-				_, err := core.NewContainer(core.ContainerOpts{Platform: platform}).From(source).ImageRef(gCtx)
-				if err != nil {
-					return fmt.Errorf("resolve %s for %s: %w", source, platform, err)
-				}
-				return nil
-			})
+			if !slices.Contains(got, platform) {
+				errs = append(errs, fmt.Errorf("%w: %s does not support %s", errPlatform, source, platform))
+			}
 		}
 	}
-	return g.Wait()
+	return errors.Join(errs...)
 }
 
 // mirrorName returns the last path segment and the tag of an image, such as

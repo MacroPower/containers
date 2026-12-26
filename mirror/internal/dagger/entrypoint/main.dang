@@ -29,25 +29,25 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Mirror", description: "Mirror copies upstream images.", sourceMap: sourceMap("main.go", 32, 6))
+      typeDef.withObject("Mirror", description: "Mirror copies upstream images.", sourceMap: sourceMap("main.go", 34, 6))
         .withFunction(
           function("Copy", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Copy copies one upstream image to its mirror.")
             .withCachePolicy(FunctionCachePolicy.NEVER)
-            .withSourceMap(sourceMap("main.go", 51, 1))
-            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Name of the image, such as \"debian:13-slim\".", sourceMap: sourceMap("main.go", 54, 2))
-            .withArg("registryUsername", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Registry username.", sourceMap: sourceMap("main.go", 56, 2))
-            .withArg("registryPassword", typeDef.withObject("Secret"), description: "Registry password.", sourceMap: sourceMap("main.go", 58, 2))
+            .withSourceMap(sourceMap("main.go", 53, 1))
+            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Name of the image, such as \"debian:13-slim\".", sourceMap: sourceMap("main.go", 56, 2))
+            .withArg("registryUsername", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Registry username.", sourceMap: sourceMap("main.go", 58, 2))
+            .withArg("registryPassword", typeDef.withObject("Secret"), description: "Registry password.", sourceMap: sourceMap("main.go", 60, 2))
         )
         .withFunction(
           function("Names", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Names returns the names of the mirrored images as a JSON array, such as\n[\"debian:13-slim\"]. The workflow reads it to run one job for each image.")
-            .withSourceMap(sourceMap("main.go", 36, 1))
+            .withSourceMap(sourceMap("main.go", 38, 1))
         )
         .withFunction(
           function("Test", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Test verifies that each image has a mirror of its own, pins a digest, and\nsupports each platform.")
-            .withSourceMap(sourceMap("main.go", 77, 1))
+            .withDescription("Test verifies that each image has a mirror of its own, pins a digest, and\nsupports each platform. It reads an image from the upstream registry only\nwhen the mirror does not hold the digest yet, to avoid the rate limits of the\nupstream registry.")
+            .withSourceMap(sourceMap("main.go", 81, 1))
             .withCheck
         )
         .withConstructor(function("", typeDef.withObject("Mirror")))

@@ -34,6 +34,12 @@ const (
 	craneImage = "gcr.io/go-containerregistry/crane:v0.22.1" // renovate: datasource=docker depName=gcr.io/go-containerregistry/crane
 )
 
+// retryDelays holds the wait before each new attempt after a rate limit.
+var retryDelays = []time.Duration{5 * time.Second, 15 * time.Second, 30 * time.Second}
+
+// errCrane indicates that a crane command failed.
+var errCrane = errors.New("crane failed")
+
 // errReadPublished indicates that crane could not read the published image.
 var errReadPublished = errors.New("read published image (to publish a new image for the first time, set force)")
 
@@ -213,14 +219,70 @@ func (m *Image) Copy(
 	registryPassword *core.Secret,
 ) error {
 	target := m.Registry + "/" + name + ":" + tag
-	ctr, err := m.crane(ctx, registryUsername, registryPassword, core.ContainerWithExecOpts{}, "copy", source, target)
-	if err != nil {
-		return err
-	}
-	if _, err := ctr.Sync(ctx); err != nil {
+	if _, err := m.craneOutput(ctx, registryUsername, registryPassword, "copy", source, target); err != nil {
 		return fmt.Errorf("copy %s to %s: %w", source, target, err)
 	}
 	return nil
+}
+
+// Platforms returns the platforms of an image, such as "linux/amd64". It sends
+// one request, so it uses less of a rate limit than a pull does.
+//
+// +cache="never"
+func (m *Image) Platforms(
+	ctx context.Context,
+	// Image with its registry, such as "docker.io/library/debian:13-slim".
+	reference string,
+) ([]string, error) {
+	out, err := m.craneOutput(ctx, "", nil, "manifest", reference)
+	if err != nil {
+		return nil, fmt.Errorf("read manifest of %s: %w", reference, err)
+	}
+	var index struct {
+		Manifests []struct {
+			Platform struct {
+				OS           string
+				Architecture string
+			}
+		}
+	}
+	if err := json.Unmarshal([]byte(out), &index); err != nil {
+		return nil, fmt.Errorf("parse manifest of %s: %w", reference, err)
+	}
+	platforms := make([]string, len(index.Manifests))
+	for i, manifest := range index.Manifests {
+		platforms[i] = manifest.Platform.OS + "/" + manifest.Platform.Architecture
+	}
+	return platforms, nil
+}
+
+// craneOutput runs a crane command and returns its standard output. It runs the
+// command again after a delay when a registry reports a rate limit.
+func (m *Image) craneOutput(ctx context.Context, username string, password *core.Secret, args ...string) (string, error) {
+	var out string
+	err := release.Retry(ctx, retryDelays, func() error {
+		ctr, err := m.crane(ctx, username, password, core.ContainerWithExecOpts{Expect: core.ReturnTypeAny}, args...)
+		if err != nil {
+			return err
+		}
+		code, err := ctr.ExitCode(ctx)
+		if err != nil {
+			return fmt.Errorf("run crane: %w", err)
+		}
+		if code != 0 {
+			stderr, err := ctr.Stderr(ctx)
+			if err != nil {
+				return fmt.Errorf("read crane output: %w", err)
+			}
+			return fmt.Errorf("%w: %s", errCrane, strings.TrimSpace(stderr))
+		}
+		out, err = ctr.Stdout(ctx)
+		if err != nil {
+			return fmt.Errorf("read crane output: %w", err)
+		}
+		return nil
+	})
+	return out, err
 }
 
 // crane returns a container that ran a crane command with access to the

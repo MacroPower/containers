@@ -4,6 +4,6 @@
     "cmd/ldap-debug-dispatch/main.go": "7a88981e654221b040a432edf0915a81b521ff99cb2d790e4e0dd9b1b81954b8",
     "dagger.gen.go": "e5225720ff03030e96a6173aff607e3628c66bea0a374893f1a5ea94f7a3433a",
     "internal/dagger/dagger.gen.go": "5576a60b025bfeea80d6e5525d0ad37182593e50ca44611c2e69dbf92fb223e2",
-    "internal/dagger/entrypoint/main.dang": "ebb3bc884d3822dfcb92b44b186767a8cb379e9823bbddc9d42fc64e28aeca92"
+    "internal/dagger/entrypoint/main.dang": "b6b8fddab0e81ed1ab98560107ea4663705dc1fee555b8784a3294223b3f5271"
   }
 }

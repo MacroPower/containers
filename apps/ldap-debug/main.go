@@ -44,7 +44,8 @@ func (m *LdapDebug) Build(
 		// The version pattern omits the Debian revision, so a security update
 		// of the package does not break the build. A new upstream version
 		// does.
-		WithExec([]string{"sh", "-c",
+		WithExec([]string{
+			"sh", "-c",
 			"apt-get update && apt-get install -y 'ldap-utils=" + version + "+*' && rm -rf /var/lib/apt/lists/*",
 		}).
 		WithDefaultArgs([]string{"bash"})

@@ -80,6 +80,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
+		case "Apps":
+			var parent Ci
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Ci).Apps(&parent, ctx)
 		case "LintActions":
 			var parent Ci
 			err = json.Unmarshal(parentJSON, &parent)
@@ -94,6 +101,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return nil, (*Ci).LintCircular(&parent, ctx)
+		case "LintGo":
+			var parent Ci
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Ci).LintGo(&parent, ctx)
 		case "LintRenovate":
 			var parent Ci
 			err = json.Unmarshal(parentJSON, &parent)
@@ -101,6 +115,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return nil, (*Ci).LintRenovate(&parent, ctx)
+		case "Readme":
+			var parent Ci
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Ci).Readme(&parent, ctx)
 		case "ScanImage":
 			var parent Ci
 			err = json.Unmarshal(parentJSON, &parent)
@@ -115,6 +136,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Ci).ScanImage(&parent, image), nil
+		case "TestGo":
+			var parent Ci
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Ci).TestGo(&parent, ctx)
 		case "":
 			var parent Ci
 			err = json.Unmarshal(parentJSON, &parent)

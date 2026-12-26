@@ -19,9 +19,9 @@ const (
 
 	// version is the upstream version of the ldap-utils package. The Debian
 	// release of baseImage must ship this version.
-	version = "2.6.10"
+	version = "2.6.10" // renovate: datasource=deb depName=ldap-utils
 
-	baseImage = "public.ecr.aws/docker/library/debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979"
+	baseImage = "public.ecr.aws/docker/library/debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979" // renovate: datasource=docker depName=public.ecr.aws/docker/library/debian
 )
 
 // errVersion indicates that the image holds another version than its tag.

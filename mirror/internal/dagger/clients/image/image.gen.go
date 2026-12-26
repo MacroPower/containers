@@ -10,7 +10,7 @@ import (
 )
 
 // Image publishes container images. Create instances with [New].
-type Image struct { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L52)
+type Image struct { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L52)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -39,18 +39,18 @@ type ImageCopyOpts struct {
 	//
 	// Username for the registry of target.
 	//
-	RegistryUsername string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L206)
+	RegistryUsername string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L206)
 	//
 	// Password for the registry of target.
 	//
-	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L209)
+	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L209)
 }
 
 // Copy copies an image to another repository, such as a mirror of an upstream
 // image. The copy keeps the digest and every platform of the source image. Copy
 // does not sign the image. It tries again after a delay when a registry reports
 // a rate limit.
-func (r *Image) Copy(ctx context.Context, source string, target string, opts ...ImageCopyOpts) error { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L197)
+func (r *Image) Copy(ctx context.Context, source string, target string, opts ...ImageCopyOpts) error { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L197)
 	if r.copy_ != nil {
 		return nil
 	}
@@ -73,7 +73,7 @@ func (r *Image) Copy(ctx context.Context, source string, target string, opts ...
 
 // DeduplicateDigests returns the first reference to each sha256 digest. It
 // drops each reference that does not have a digest.
-func (r *Image) DeduplicateDigests(ctx context.Context, refs []string) ([]string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L457)
+func (r *Image) DeduplicateDigests(ctx context.Context, refs []string) ([]string, error) { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L457)
 	q := r.query.Select("deduplicateDigests")
 	q = q.Arg("refs", refs)
 
@@ -86,7 +86,7 @@ func (r *Image) DeduplicateDigests(ctx context.Context, refs []string) ([]string
 // FormatDigestChecksums converts image references to the lines that the
 // subject-checksums input of actions/attest-build-provenance reads. Each digest
 // yields one "hex  registry/image" line.
-func (r *Image) FormatDigestChecksums(ctx context.Context, refs []string) (string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L467)
+func (r *Image) FormatDigestChecksums(ctx context.Context, refs []string) (string, error) { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L467)
 	if r.formatDigestChecksums != nil {
 		return *r.formatDigestChecksums, nil
 	}
@@ -161,22 +161,22 @@ type ImageIsCurrentOpts struct {
 	//
 	//
 	// Default: "linux/amd64"
-	Platform Platform // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L238)
+	Platform Platform // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L238)
 	//
 	// Registry username.
 	//
-	RegistryUsername string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L241)
+	RegistryUsername string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L241)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L244)
+	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L244)
 }
 
 // IsCurrent reports whether [Image.Publish] published an image from the same
 // definition. It returns false when the registry does not hold the image. It
 // compares only the definition, so it does not detect a new version of a base
 // image or a package that the definition does not pin.
-func (r *Image) IsCurrent(ctx context.Context, ref string, definition *Directory, opts ...ImageIsCurrentOpts) (bool, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L228)
+func (r *Image) IsCurrent(ctx context.Context, ref string, definition *Directory, opts ...ImageIsCurrentOpts) (bool, error) { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L228)
 	assertNotNil("definition", definition)
 	if r.isCurrent != nil {
 		return *r.isCurrent, nil
@@ -207,7 +207,7 @@ func (r *Image) IsCurrent(ctx context.Context, ref string, definition *Directory
 
 // IsPrerelease reports whether a version has a pre-release identifier, such as
 // "v1.0.0-rc.1".
-func (r *Image) IsPrerelease(ctx context.Context, version string) (bool, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L434)
+func (r *Image) IsPrerelease(ctx context.Context, version string) (bool, error) { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L434)
 	if r.isPrerelease != nil {
 		return *r.isPrerelease, nil
 	}
@@ -225,18 +225,18 @@ type ImagePlatformsOpts struct {
 	//
 	// Registry username.
 	//
-	RegistryUsername string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L307)
+	RegistryUsername string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L307)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L310)
+	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L310)
 }
 
 // Platforms returns the platforms of a multi-platform image, such as
 // "linux/amd64". It leaves out the variant of each platform, such as "v8". The
 // list is empty when the image does not have an index of platforms. Platforms
 // sends one request, so it uses less of a rate limit than a pull does.
-func (r *Image) Platforms(ctx context.Context, ref string, opts ...ImagePlatformsOpts) ([]string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L301)
+func (r *Image) Platforms(ctx context.Context, ref string, opts ...ImagePlatformsOpts) ([]string, error) { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L301)
 	q := r.query.Select("platforms")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `registryUsername` optional argument
@@ -262,24 +262,24 @@ type ImagePublishOpts struct {
 	// Source directory of the Dagger module that builds the image. Publish
 	// records its hash in a label of the image, which is-current reads.
 	//
-	Definition *Directory // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L91)
+	Definition *Directory // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L91)
 	//
 	// Registry username.
 	//
-	RegistryUsername string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L94)
+	RegistryUsername string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L94)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L97)
+	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L97)
 	//
 	// OIDC token request URL (ACTIONS_ID_TOKEN_REQUEST_URL in GitHub Actions).
 	//
-	OidcRequestURL string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L100)
+	OidcRequestURL string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L100)
 	//
 	// Bearer token of the OIDC request (ACTIONS_ID_TOKEN_REQUEST_TOKEN in
 	// GitHub Actions). Publish does not sign the image without it.
 	//
-	OidcRequestToken *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L104)
+	OidcRequestToken *Secret // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L104)
 }
 
 // Publish pushes the platform variants as one image under each tag. It returns
@@ -289,7 +289,7 @@ type ImagePublishOpts struct {
 // oidcRequestToken. It then moves the other tags. So when a push of the first
 // tag or a signature fails, the other tags still name the previous image. Pass
 // the exact version first, as [Image.VersionTags] returns it.
-func (r *Image) Publish(ctx context.Context, repository string, tags []string, variants []*Container, opts ...ImagePublishOpts) ([]string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L80)
+func (r *Image) Publish(ctx context.Context, repository string, tags []string, variants []*Container, opts ...ImagePublishOpts) ([]string, error) { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L80)
 	q := r.query.Select("publish")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `definition` optional argument
@@ -325,7 +325,7 @@ func (r *Image) Publish(ctx context.Context, repository string, tags []string, v
 
 // RegistryHost returns the host and the optional port of an image repository.
 // For example, "ghcr.io/acme/app" yields "ghcr.io".
-func (r *Image) RegistryHost(ctx context.Context, repository string) (string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L476)
+func (r *Image) RegistryHost(ctx context.Context, repository string) (string, error) { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L476)
 	if r.registryHost != nil {
 		return *r.registryHost, nil
 	}
@@ -345,13 +345,13 @@ type ImageVersionTagsOpts struct {
 	//
 	//
 	// Default: "latest"
-	Rolling string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L450)
+	Rolling string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L450)
 }
 
 // VersionTags returns the image tags of a version, with the exact version
 // first. For example, "v1.2.3" yields "v1.2.3", "v1.2", "v1", and "latest". A
 // pre-release version yields only the exact version.
-func (r *Image) VersionTags(ctx context.Context, version string, opts ...ImageVersionTagsOpts) ([]string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L444)
+func (r *Image) VersionTags(ctx context.Context, version string, opts ...ImageVersionTagsOpts) ([]string, error) { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L444)
 	q := r.query.Select("versionTags")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `rolling` optional argument
@@ -372,45 +372,45 @@ type ImageWithMetadataOpts struct {
 	//
 	// Name of the image.
 	//
-	Title string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L381)
+	Title string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L381)
 	//
 	// Summary of what the image holds.
 	//
-	Description string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L384)
+	Description string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L384)
 	//
 	// URL of the source repository. GitHub Packages links the image to it.
 	//
-	Source string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L387)
+	Source string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L387)
 	//
 	// URL of the page that describes the image.
 	//
-	URL string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L390)
+	URL string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L390)
 	//
 	// Image version, such as "v1.2.3".
 	//
-	Version string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L393)
+	Version string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L393)
 	//
 	// Git commit that the image is built from.
 	//
-	Revision string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L396)
+	Revision string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L396)
 	//
 	// Build time in the format of RFC 3339. Each new value changes the digest of
 	// the image.
 	//
-	Created string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L400)
+	Created string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L400)
 	//
 	// Person or organization that distributes the image.
 	//
-	Vendor string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L403)
+	Vendor string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L403)
 	//
 	// SPDX license expression, such as "Apache-2.0".
 	//
-	Licenses string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L406)
+	Licenses string // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L406)
 }
 
 // WithMetadata sets the OCI metadata of an image as labels and as annotations.
 // It skips each argument that the caller leaves empty.
-func (r *Image) WithMetadata(ctr *Container, opts ...ImageWithMetadataOpts) *Container { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L376)
+func (r *Image) WithMetadata(ctr *Container, opts ...ImageWithMetadataOpts) *Container { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L376)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withMetadata")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -468,11 +468,11 @@ type ImageOpts struct {
 	// Plain HTTP registry service that serves the host of each repository, such
 	// as a local registry in a test.
 	//
-	RegistryService *Service // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L62)
+	RegistryService *Service // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L62)
 }
 
 // New creates an [Image] module.
-func (r *Query) Image(opts ...ImageOpts) *Image { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L58)
+func (r *Query) Image(opts ...ImageOpts) *Image { // image (https://github.com/MacroPower/x/tree/57c7908bbb52fa9eee032c820a2f8bf06b415759/main.go#L58)
 	q := r.query.Select("image")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `registryService` optional argument

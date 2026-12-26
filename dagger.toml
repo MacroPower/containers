@@ -34,3 +34,10 @@ is-module = true
 name = "kubernetes-python"
 clients = ["./toolchains/image"]
 
+[modules.ci]
+source = "ci"
+
+[sdks.go.scopes.ci]
+is-module = true
+name = "ci"
+clients = ["github.com/MacroPower/x/toolchains/security@main", "github.com/MacroPower/x/toolchains/zizmor@main"]

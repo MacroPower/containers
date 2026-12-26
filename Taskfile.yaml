@@ -1,0 +1,79 @@
+version: "3"
+
+set: [errexit, nounset, pipefail]
+
+vars:
+  MODULES:
+    sh: git ls-files '*dagger-module.toml' | xargs -n1 dirname
+
+tasks:
+  default:
+    cmd: task -l
+    silent: true
+
+  check:
+    desc: Runs every check that CI runs
+    cmd: dagger check
+
+  # The first pass updates the bindings of the ci module. The second pass runs
+  # the generators of the updated module.
+  generate:
+    desc: Updates the generated code and the image table
+    cmds:
+      - dagger generate WorkspaceSDK.generate -y
+      - dagger generate -y
+
+  format:
+    desc: Formats the Go code
+    cmds:
+      - for: { var: MODULES }
+        cmd: cd {{.ITEM}} && golangci-lint fmt
+
+  lint:
+    desc: Lints the Go code
+    cmds:
+      - for: { var: MODULES }
+        cmd: cd {{.ITEM}} && golangci-lint run
+
+  test:
+    desc: Runs the Go unit tests, which do not need Dagger
+    cmds:
+      - for: { var: MODULES }
+        cmd: cd {{.ITEM}} && go test ./...
+
+  dagger:update:
+    desc: Updates the Dagger version and regenerates every module
+    summary: |
+      Updates the Dagger version in the workflows and in devbox.json, updates
+      the pins in dagger.lock, and regenerates every module.
+
+      Args:
+        VERSION: Dagger version tag (required), such as v1.0.0
+    requires:
+      vars: [VERSION]
+    preconditions:
+      - sh: echo '{{.VERSION}}' | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
+        msg: VERSION must be a full tag, such as v1.0.0
+    vars:
+      NIX_CLONE: .tmp/dagger-nix
+    cmds:
+      # The dagger/nix repository has no tags, so find the commit that
+      # published the version.
+      - |
+        rm -rf {{.NIX_CLONE}}
+        git clone --quiet --filter=tree:0 --no-checkout --single-branch https://github.com/dagger/nix {{.NIX_CLONE}}
+        sha="$(git -C {{.NIX_CLONE}} log --grep='-> {{.VERSION}}$' --format=%H -n 1)"
+        if [ -z "$sha" ]; then
+          echo "dagger/nix does not publish {{.VERSION}}" >&2
+          exit 1
+        fi
+        sed -i.bak "s|github:dagger/nix/[0-9a-f]*#|github:dagger/nix/${sha}#|g" devbox.json
+        rm -f devbox.json.bak
+      - |
+        for file in $(git ls-files '.github/workflows/*.yaml'); do
+          sed -i.bak 's|version: "v[0-9][^"]*"|version: "{{.VERSION}}"|' "$file"
+          rm -f "$file.bak"
+        done
+      - devbox install
+      - devbox run -- dagger lock update --no-generate
+      - devbox run -- task generate

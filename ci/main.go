@@ -40,7 +40,7 @@ const (
 	tableEnd   = "<!-- images:end -->"
 
 	renovateConfig  = ".github/renovate.json5"
-	renovateImage   = "public.ecr.aws/docker/library/node:24-slim" // renovate: datasource=docker depName=public.ecr.aws/docker/library/node
+	renovateImage   = "public.ecr.aws/docker/library/node:26-slim" // renovate: datasource=docker depName=public.ecr.aws/docker/library/node
 	renovateVersion = "45.49.13"                                   // renovate: datasource=npm depName=renovate
 )
 

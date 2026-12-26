@@ -1,6 +1,4 @@
----
-# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-name: "Label Sync"
+name: label-sync
 
 on:
   workflow_dispatch:
@@ -9,41 +7,31 @@ on:
     paths:
       - .github/labels.yaml
       - .github/workflows/label-sync.yaml
-      - apps/**
-  schedule:
-    - cron: "0 0 * * *" # Every day at midnight
+
+permissions:
+  contents: read
 
 jobs:
   label-sync:
-    name: Label Sync
+    name: label-sync
     runs-on: ubuntu-latest
     steps:
-      - name: Generate Token
-        uses: actions/create-github-app-token@v1
+      - name: Generate token
         id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: "${{ secrets.BOT_APP_ID }}"
-          private-key: "${{ secrets.BOT_APP_PRIVATE_KEY }}"
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          permission-issues: write
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: "${{ steps.app-token.outputs.token }}"
+          persist-credentials: false
 
-      - name: Setup Homebrew
-        uses: Homebrew/actions/setup-homebrew@master
-
-      - name: Setup Workflow Tools
-        shell: bash
-        run: brew install go-task
-
-      - name: Append app labels to the labels config file
-        shell: bash
-        run: task append-app-labels
-
-      - name: Sync Labels
-        uses: EndBug/label-sync@v2
+      - name: Sync labels
+        uses: EndBug/label-sync@52074158190acb45f3077f9099fea818aa43f97a # v2.3.3
         with:
-          token: "${{ steps.app-token.outputs.token }}"
+          token: ${{ steps.app-token.outputs.token }}
           config-file: .github/labels.yaml
           delete-other-labels: true

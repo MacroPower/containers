@@ -21,6 +21,11 @@ const (
 	craneImage    = "gcr.io/go-containerregistry/crane:v0.22.1"    // renovate: datasource=docker depName=gcr.io/go-containerregistry/crane
 	fixtureImage  = "public.ecr.aws/docker/library/debian:13-slim" // renovate: datasource=docker depName=public.ecr.aws/docker/library/debian
 
+	// htpasswd holds the bcrypt hash of password for the user "fixture".
+	username = "fixture"
+	password = "fixture-password"
+	htpasswd = username + ":$2b$05$71s7QoTw5o5olWLssGTtN.rxNtlWJdNuq3KeAhI1LWROds7BopcdS"
+
 	registry   = "registry:5000/acme"
 	repository = registry + "/fixture"
 )
@@ -35,12 +40,12 @@ type Tests struct{}
 //
 // +check
 func (t *Tests) All(ctx context.Context) error {
-	// The registry loses its images when the service stops, so the service
-	// runs until the last read.
 	service := core.NewContainer().
 		From(registryImage).
 		WithExposedPort(5000).
 		AsService(core.ContainerAsServiceOpts{UseEntrypoint: true})
+	// The registry loses its images when the service stops, so the service
+	// runs until the last read.
 	if _, err := service.Start(ctx); err != nil {
 		return fmt.Errorf("start registry: %w", err)
 	}
@@ -68,6 +73,59 @@ func (t *Tests) All(ctx context.Context) error {
 	}
 	if err := copyImage(ctx, module, service); err != nil {
 		return fmt.Errorf("copy: %w", err)
+	}
+	if err := login(ctx, definition); err != nil {
+		return fmt.Errorf("login: %w", err)
+	}
+	return nil
+}
+
+// login verifies that each push and each read sends the registry credentials.
+func login(ctx context.Context, definition *core.Directory) error {
+	service := core.NewContainer().
+		From(registryImage).
+		WithNewFile("/auth/htpasswd", htpasswd).
+		WithEnvVariable("REGISTRY_AUTH", "htpasswd").
+		WithEnvVariable("REGISTRY_AUTH_HTPASSWD_REALM", "fixture").
+		WithEnvVariable("REGISTRY_AUTH_HTPASSWD_PATH", "/auth/htpasswd").
+		WithExposedPort(5000).
+		AsService(core.ContainerAsServiceOpts{UseEntrypoint: true})
+	if _, err := service.Start(ctx); err != nil {
+		return fmt.Errorf("start registry: %w", err)
+	}
+	defer service.Stop(ctx) //nolint:errcheck // The session stops the service too.
+
+	module := image.New(image.ImageOpts{Registry: registry, Service: service})
+	secret := core.SetSecret("fixture-password", password)
+
+	if err := module.Copy(ctx, registryImage, "mirror/registry", "3"); err == nil {
+		return fmt.Errorf("%w: copy without credentials passed", errUnexpected)
+	}
+	err := module.Copy(ctx, registryImage, "mirror/registry", "3", image.ImageCopyOpts{
+		RegistryUsername: username,
+		RegistryPassword: secret,
+	})
+	if err != nil {
+		return err
+	}
+
+	variants := []*core.Container{core.NewContainer().From(fixtureImage)}
+	_, err = module.Publish("fixture", "1.2.3", variants, definition, image.ImagePublishOpts{
+		RegistryUsername: username,
+		RegistryPassword: secret,
+	}).Entries(ctx)
+	if err != nil {
+		return fmt.Errorf("publish: %w", err)
+	}
+	current, err := module.IsCurrent(ctx, "fixture", definition, image.ImageIsCurrentOpts{
+		RegistryUsername: username,
+		RegistryPassword: secret,
+	})
+	if err != nil {
+		return err
+	}
+	if !current {
+		return fmt.Errorf("%w: the published image is not current", errUnexpected)
 	}
 	return nil
 }

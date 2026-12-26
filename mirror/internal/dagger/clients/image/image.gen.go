@@ -37,16 +37,16 @@ type ImageCopyOpts struct {
 	//
 	// Registry username.
 	//
-	RegistryUsername string // image (../../main.go:207:2)
+	RegistryUsername string // image (../../main.go:210:2)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (../../main.go:210:2)
+	RegistryPassword *Secret // image (../../main.go:213:2)
 }
 
 // Copy copies an upstream image to the registry. The copy keeps the digest and
 // every platform of the upstream image.
-func (r *Image) Copy(ctx context.Context, source string, name string, tag string, opts ...ImageCopyOpts) error { // image (../../main.go:197:1)
+func (r *Image) Copy(ctx context.Context, source string, name string, tag string, opts ...ImageCopyOpts) error { // image (../../main.go:200:1)
 	if r.copy_ != nil {
 		return nil
 	}
@@ -167,24 +167,24 @@ type ImagePublishOpts struct {
 	//
 	// Git commit that the image is built from.
 	//
-	Revision string // image (../../main.go:146:2)
+	Revision string // image (../../main.go:149:2)
 	//
 	// Registry username.
 	//
-	RegistryUsername string // image (../../main.go:149:2)
+	RegistryUsername string // image (../../main.go:152:2)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (../../main.go:152:2)
+	RegistryPassword *Secret // image (../../main.go:155:2)
 	//
 	// OIDC token request URL (ACTIONS_ID_TOKEN_REQUEST_URL in GitHub Actions).
 	//
-	OidcRequestURL string // image (../../main.go:155:2)
+	OidcRequestURL string // image (../../main.go:158:2)
 	//
 	// Bearer token of the OIDC request (ACTIONS_ID_TOKEN_REQUEST_TOKEN in
 	// GitHub Actions).
 	//
-	OidcRequestToken *Secret // image (../../main.go:159:2)
+	OidcRequestToken *Secret // image (../../main.go:162:2)
 }
 
 // Publish pushes the platform variants as one image under each tag of the
@@ -192,7 +192,7 @@ type ImagePublishOpts struct {
 // rolling tag moves last, so a failed publish leaves it on the previous image.
 // Publish returns a directory that holds digests.txt, which lists the published
 // digest for actions/attest-build-provenance.
-func (r *Image) Publish(name string, version string, variants []*Container, definition *Directory, opts ...ImagePublishOpts) *Directory { // image (../../main.go:134:1)
+func (r *Image) Publish(name string, version string, variants []*Container, definition *Directory, opts ...ImagePublishOpts) *Directory { // image (../../main.go:137:1)
 	assertNotNil("definition", definition)
 	q := r.query.Select("publish")
 	for i := len(opts) - 1; i >= 0; i-- {

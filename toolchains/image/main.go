@@ -90,9 +90,12 @@ func (m *Image) IsCurrent(
 	}
 
 	repository := m.Registry + "/" + name
-	ctr := m.crane(registryUsername, registryPassword,
+	ctr, err := m.crane(ctx, registryUsername, registryPassword,
 		core.ContainerWithExecOpts{Expect: core.ReturnTypeAny},
 		"config", "--platform", "linux/amd64", repository+":"+release.RollingTag)
+	if err != nil {
+		return false, err
+	}
 
 	code, err := ctr.ExitCode(ctx)
 	if err != nil {
@@ -210,8 +213,11 @@ func (m *Image) Copy(
 	registryPassword *core.Secret,
 ) error {
 	target := m.Registry + "/" + name + ":" + tag
-	_, err := m.crane(registryUsername, registryPassword, core.ContainerWithExecOpts{}, "copy", source, target).Sync(ctx)
+	ctr, err := m.crane(ctx, registryUsername, registryPassword, core.ContainerWithExecOpts{}, "copy", source, target)
 	if err != nil {
+		return err
+	}
+	if _, err := ctr.Sync(ctx); err != nil {
 		return fmt.Errorf("copy %s to %s: %w", source, target, err)
 	}
 	return nil
@@ -219,9 +225,18 @@ func (m *Image) Copy(
 
 // crane returns a container that ran a crane command with access to the
 // registry.
-func (m *Image) crane(username string, password *core.Secret, opts core.ContainerWithExecOpts, args ...string) *core.Container {
+func (m *Image) crane(
+	ctx context.Context,
+	username string,
+	password *core.Secret,
+	opts core.ContainerWithExecOpts,
+	args ...string,
+) (*core.Container, error) {
 	host := release.RegistryHost(m.Registry)
-	ctr := withRegistryConfig(core.NewContainer().From(craneImage), host, username, password)
+	ctr, err := withRegistryConfig(ctx, core.NewContainer().From(craneImage), host, username, password)
+	if err != nil {
+		return nil, err
+	}
 	if m.Service != nil {
 		hostname, _, _ := strings.Cut(host, ":")
 		ctr = ctr.WithServiceBinding(hostname, m.Service)
@@ -231,7 +246,7 @@ func (m *Image) crane(username string, password *core.Secret, opts core.Containe
 		// The cache key of a command does not cover the contents of the
 		// registry, so each command needs a key of its own.
 		WithEnvVariable("CACHE_BUSTER", time.Now().String()).
-		WithExec(append([]string{"crane"}, args...), opts)
+		WithExec(append([]string{"crane"}, args...), opts), nil
 }
 
 // hashDefinition returns the hash of the files that define an image.

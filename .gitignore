@@ -1,3 +1,6 @@
-.goss
+.devbox/
 .private
-**/*.pyc
+.task/
+.tmp/
+dist/
+*.sarif

@@ -1,0 +1,41 @@
+version: "2"
+
+run:
+  timeout: 5m
+  allow-parallel-runners: true
+
+formatters:
+  enable:
+    - gci
+    # gofumpt reads dagger/ci and the other module paths without a dot as
+    # standard library imports, which conflicts with gci.
+    - gofmt
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule
+
+linters:
+  default: standard
+  enable:
+    - copyloopvar
+    - errorlint
+    - godot
+    - gosec
+    - misspell
+    - modernize
+    - unconvert
+    - unparam
+    - usestdlibvars
+  settings:
+    godot:
+      exclude:
+        # A Dagger pragma, such as +check, ends a doc comment.
+        - '^\s*\+'
+  exclusions:
+    # Dagger names the package of a module after the module, as in ldap_debug.
+    rules:
+      - linters: [staticcheck]
+        text: "ST1003:"

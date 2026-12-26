@@ -64,7 +64,8 @@ func dockerConfig(host, username string, password *core.Secret) *core.File {
 		WithEnvVariable("REG_HOST", host).
 		WithEnvVariable("REG_USER", username).
 		WithSecretVariable("REG_PASS", password).
-		WithExec([]string{"sh", "-c",
+		WithExec([]string{
+			"sh", "-c",
 			`printf '{"auths":{"%s":{"auth":"%s"}}}' "$REG_HOST" "$(printf '%s:%s' "$REG_USER" "$REG_PASS" | base64 -w0)" > /tmp/config.json`,
 		}).
 		File("/tmp/config.json")

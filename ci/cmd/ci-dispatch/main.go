@@ -45,10 +45,14 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "ci", Receiver: "Ci", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "apps", Receiver: "Ci", FnName: "Apps", Args: map[string]argumentSpec{}},
 	{Name: "lintActions", Receiver: "Ci", FnName: "LintActions", Args: map[string]argumentSpec{}},
 	{Name: "lintCircular", Receiver: "Ci", FnName: "LintCircular", Args: map[string]argumentSpec{}},
+	{Name: "lintGo", Receiver: "Ci", FnName: "LintGo", Args: map[string]argumentSpec{}},
 	{Name: "lintRenovate", Receiver: "Ci", FnName: "LintRenovate", Args: map[string]argumentSpec{}},
+	{Name: "readme", Receiver: "Ci", FnName: "Readme", Args: map[string]argumentSpec{}},
 	{Name: "scanImage", Receiver: "Ci", FnName: "ScanImage", Args: map[string]argumentSpec{"image": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "testGo", Receiver: "Ci", FnName: "TestGo", Args: map[string]argumentSpec{}},
 }
 
 func main() {

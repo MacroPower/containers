@@ -4,12 +4,16 @@ package ci
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
+	"strings"
 
 	"dagger.io/dagger/core"
+	"golang.org/x/sync/errgroup"
 
 	"dagger/ci/internal/dagger/clients/security"
 	"dagger/ci/internal/dagger/clients/zizmor"
@@ -26,6 +30,16 @@ const (
 	// toolchainRepo holds the remote toolchains that this module imports.
 	toolchainRepo = "github.com/MacroPower/x"
 
+	// Docker Hub is the only registry that publishes this image.
+	golangciImage = "docker.io/golangci/golangci-lint:v2.16.0-alpine" // renovate: datasource=docker depName=docker.io/golangci/golangci-lint
+
+	// packagesURL is the page that lists the published images.
+	packagesURL = "https://github.com/MacroPower/containers/pkgs/container"
+
+	readmeFile = "README.md"
+	tableStart = "<!-- images:start -->"
+	tableEnd   = "<!-- images:end -->"
+
 	renovateConfig  = ".github/renovate.json5"
 	renovateImage   = "public.ecr.aws/docker/library/node:24-slim" // renovate: datasource=docker depName=public.ecr.aws/docker/library/node
 	renovateVersion = "45.49.13"                                   // renovate: datasource=npm depName=renovate
@@ -37,6 +51,8 @@ var (
 	// errNoCommit indicates that a generated client does not name the commit
 	// of its toolchain.
 	errNoCommit = errors.New("toolchain commit not found")
+	// errNoMarkers indicates that the README has no place for the table.
+	errNoMarkers = errors.New("image table markers not found")
 )
 
 // toolchainCommit matches the commit in the source links of a generated client.
@@ -108,22 +124,24 @@ func searchOwnImages(ctx context.Context, name string, source *core.Directory) e
 		Globs:       []string{"**/*.go"},
 		Literal:     true,
 		Insensitive: true,
+		Limit:       1,
 	})
 	if err != nil {
 		return fmt.Errorf("search %s: %w", name, err)
 	}
-	for _, result := range results {
-		file, err := result.FilePath(ctx)
-		if err != nil {
-			return fmt.Errorf("read search result: %w", err)
-		}
-		line, err := result.LineNumber(ctx)
-		if err != nil {
-			return fmt.Errorf("read search result: %w", err)
-		}
-		return fmt.Errorf("%w: %s uses an image of %s at %s:%d", errCircular, name, ownRegistry, file, line)
+	if len(results) == 0 {
+		return nil
 	}
-	return nil
+
+	file, err := results[0].FilePath(ctx)
+	if err != nil {
+		return fmt.Errorf("read search result: %w", err)
+	}
+	line, err := results[0].LineNumber(ctx)
+	if err != nil {
+		return fmt.Errorf("read search result: %w", err)
+	}
+	return fmt.Errorf("%w: %s uses an image of %s at %s:%d", errCircular, name, ownRegistry, file, line)
 }
 
 // LintActions runs zizmor on the GitHub Actions workflows.
@@ -157,6 +175,103 @@ func (m *Ci) LintRenovate(ctx context.Context) error {
 		WithExec([]string{"renovate-config-validator", "--strict", "--no-global", renovateConfig}).
 		Sync(ctx)
 	return err
+}
+
+// LintGo runs golangci-lint on each Dagger module.
+//
+// +check
+func (m *Ci) LintGo(ctx context.Context) error {
+	return m.runInModules(ctx, "golangci-lint", "run")
+}
+
+// TestGo runs the Go tests of each Dagger module.
+//
+// +check
+func (m *Ci) TestGo(ctx context.Context) error {
+	return m.runInModules(ctx, "go", "test", "./...")
+}
+
+// runInModules runs a command in the directory of each Dagger module.
+func (m *Ci) runInModules(ctx context.Context, args ...string) error {
+	manifests, err := m.Source.Glob(ctx, "**/dagger-module.toml")
+	if err != nil {
+		return fmt.Errorf("list modules: %w", err)
+	}
+	ctr := core.NewContainer().
+		From(golangciImage).
+		WithMountedCache("/go/pkg/mod", core.NewCacheVolume(cacheNamespace+":gomod")).
+		WithMountedCache("/root/.cache", core.NewCacheVolume(cacheNamespace+":gocache")).
+		WithMountedDirectory("/src", m.Source)
+
+	g, gCtx := errgroup.WithContext(ctx)
+	for _, manifest := range manifests {
+		module := path.Dir(manifest)
+		g.Go(func() error {
+			if _, err := ctr.WithWorkdir("/src/" + module).WithExec(args).Sync(gCtx); err != nil {
+				return fmt.Errorf("%s: %w", module, err)
+			}
+			return nil
+		})
+	}
+	return g.Wait()
+}
+
+// Apps returns the names of the app modules as a JSON array. The workflows
+// read it to run one job for each app.
+func (m *Ci) Apps(ctx context.Context) (string, error) {
+	names, err := m.appNames(ctx)
+	if err != nil {
+		return "", err
+	}
+	out, err := json.Marshal(names)
+	if err != nil {
+		return "", fmt.Errorf("encode names: %w", err)
+	}
+	return string(out), nil
+}
+
+// appNames returns the sorted names of the app modules.
+func (m *Ci) appNames(ctx context.Context) ([]string, error) {
+	manifests, err := m.Source.Glob(ctx, "apps/*/dagger-module.toml")
+	if err != nil {
+		return nil, fmt.Errorf("list apps: %w", err)
+	}
+	names := make([]string, len(manifests))
+	for i, manifest := range manifests {
+		names[i] = path.Base(path.Dir(manifest))
+	}
+	slices.Sort(names)
+	return names, nil
+}
+
+// Readme writes the table of images between the markers in README.md.
+//
+// +generate
+func (m *Ci) Readme(ctx context.Context) (*core.Changeset, error) {
+	readme, err := m.Source.File(readmeFile).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", readmeFile, err)
+	}
+	before, rest, foundStart := strings.Cut(readme, tableStart)
+	_, after, foundEnd := strings.Cut(rest, tableEnd)
+	if !foundStart || !foundEnd {
+		return nil, fmt.Errorf("%w: %s", errNoMarkers, readmeFile)
+	}
+
+	names, err := m.appNames(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var table strings.Builder
+	table.WriteString("\n\n| Image | Pull |\n| --- | --- |\n")
+	for _, name := range names {
+		fmt.Fprintf(&table, "| [%s](%s/%s) | `docker pull %s%s:rolling` |\n", name, packagesURL, name, ownRegistry, name)
+	}
+	table.WriteString("\n")
+
+	return m.Source.
+		WithNewFile(readmeFile, before+tableStart+table.String()+tableEnd+after).
+		Changes(m.Source), nil
 }
 
 // ScanImage scans an image for known vulnerabilities and returns the results as

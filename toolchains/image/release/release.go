@@ -28,12 +28,13 @@ func VersionTags(version string) []string {
 // HashFiles returns a hex-encoded sha256 hash of files, which maps each path to
 // its contents.
 func HashFiles(files map[string]string) string {
-	h := sha256.New()
+	var b strings.Builder
 	for _, path := range slices.Sorted(maps.Keys(files)) {
 		// The lengths keep two sets of files from joining to the same bytes.
-		fmt.Fprintf(h, "%d %s %d %s", len(path), path, len(files[path]), files[path])
+		fmt.Fprintf(&b, "%d %s %d %s", len(path), path, len(files[path]), files[path])
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	hash := sha256.Sum256([]byte(b.String()))
+	return hex.EncodeToString(hash[:])
 }
 
 // DeduplicateDigests returns the first reference to each sha256 digest. It

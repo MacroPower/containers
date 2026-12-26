@@ -1,0 +1,66 @@
+name: security
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    - cron: "0 6 * * 1" # Mondays at 06:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    name: apps
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.apps.outputs.output }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List apps
+        id: apps
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "v1.0.0"
+          call: ci apps
+          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+
+  # Findings do not fail this job. GitHub Code Scanning lists them.
+  scan:
+    name: scan (${{ matrix.app }})
+    needs: apps
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.names) }}
+    permissions:
+      contents: read
+      security-events: write # upload the SARIF report
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan image
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "v1.0.0"
+          shell: ci | scan-image $(${{ matrix.app }} | build) | export ${{ matrix.app }}.sarif
+          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+
+      - name: Upload report
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: ${{ matrix.app }}.sarif
+          category: trivy-image-${{ matrix.app }}

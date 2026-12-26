@@ -1,0 +1,92 @@
+name: release
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/**"
+      - "toolchains/image/**"
+      - ".github/workflows/release.yaml"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Publish the images whose module did not change
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    name: apps
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.apps.outputs.output }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List apps
+        id: apps
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "v1.0.0"
+          call: ci apps
+          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+
+  publish:
+    name: publish (${{ matrix.app }})
+    needs: apps
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.names) }}
+    permissions:
+      contents: read
+      packages: write # push the image to ghcr.io
+      id-token: write # sign with cosign and attest
+      attestations: write # store the attestation
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # GitHub sets this variable in the environment of the runner, and the
+      # expression contexts do not hold it.
+      - name: Capture OIDC request URL
+        id: oidc
+        run: echo "request-url=$ACTIONS_ID_TOKEN_REQUEST_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Publish image
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "v1.0.0"
+          call: >-
+            ${{ matrix.app }} publish
+            --registry-username="${{ github.actor }}"
+            --registry-password=env://REGISTRY_PASSWORD
+            --revision="${{ github.sha }}"
+            --force=${{ inputs.force || false }}
+            --oidc-request-url="${{ steps.oidc.outputs.request-url }}"
+            --oidc-request-token=env://ACTIONS_ID_TOKEN_REQUEST_TOKEN
+            --output=./dist
+          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          enable-github-summary: "true"
+        env:
+          REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+
+      # Publish does not write digests.txt when it skips an unchanged image.
+      - name: Attest image
+        if: ${{ hashFiles('dist/digests.txt') != '' }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist/digests.txt

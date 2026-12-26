@@ -45,6 +45,18 @@
       matchUpdateTypes: ["minor"],
       automerge: false,
     },
+    // The mirror keeps its tags, because other repositories pull them. Renovate
+    // updates only the digests. To mirror another tag, add it to the list.
+    {
+      matchFileNames: ["mirror/images.go"],
+      matchUpdateTypes: ["major", "minor", "patch"],
+      enabled: false,
+    },
+    {
+      matchFileNames: ["mirror/images.go"],
+      semanticCommitScope: "mirror",
+      semanticCommitType: "fix",
+    },
     // The suite must match the Debian release of baseImage in
     // apps/ldap-debug/main.go. The image tag holds the upstream version, which
     // ends at the plus sign of the package version.
@@ -84,14 +96,14 @@
     },
   ],
   customManagers: [
-    // Versions and images in Go constants, such as:
+    // Versions and images in Go constants and in lists of strings, such as:
     //   version   = "1.2.3" // renovate: datasource=pypi depName=requests
     //   baseImage = "debian:13-slim@sha256:..." // renovate: datasource=docker depName=debian
     {
       customType: "regex",
-      managerFilePatterns: ["/^(?:apps|ci|toolchains)/.+\\.go$/"],
+      managerFilePatterns: ["/^(?:apps|ci|mirror|toolchains)/.+\\.go$/"],
       matchStrings: [
-        '"(?:[^"@]*:)?(?<currentValue>[^":@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"\\s*// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)',
+        '"(?:[^"@]*:)?(?<currentValue>[^":@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?",?\\s*// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)',
       ],
       versioningTemplate: "{{#if (equals datasource 'docker')}}docker{{else}}semver-coerced{{/if}}",
     },

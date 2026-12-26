@@ -13,8 +13,57 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: check
+  apps:
+    name: apps
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.apps.outputs.output }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List apps
+        id: apps
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "v1.0.0"
+          call: ci apps
+          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+
+  # Pull requests test only the images that they affect, so a broken image does
+  # not block a change to another one. Pushes to main test every image.
+  image:
+    name: image (${{ matrix.app }})
+    needs: apps
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.names) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # --since compares with the base commit
+
+      - name: Test image
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "v1.0.0"
+          verb: check
+          args: >-
+            ${{ github.event_name == 'pull_request' && format('--since={0}', github.event.pull_request.base.sha) || '' }}
+            "${{ matrix.app }}:*"
+          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          enable-github-summary: "true"
+
+  # This job runs each check that does not belong to an app.
+  repository:
+    name: repository
+    needs: apps
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -22,12 +71,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # Dagger finds the checks in the installed modules, so a new app does not
-      # need a change here.
       - name: Run checks
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
           version: "v1.0.0"
           verb: check
+          args: --skip="${{ join(fromJSON(needs.apps.outputs.names), ':*" --skip="') }}:*"
           cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
           enable-github-summary: "true"

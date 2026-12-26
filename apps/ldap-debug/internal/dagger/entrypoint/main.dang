@@ -29,29 +29,29 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("LdapDebug", description: "LdapDebug builds, tests, and publishes the ldap-debug image.", sourceMap: sourceMap("main.go", 34, 6))
+      typeDef.withObject("LdapDebug", description: "LdapDebug builds, tests, and publishes the ldap-debug image.", sourceMap: sourceMap("main.go", 37, 6))
         .withFunction(
           function("Build", typeDef.withObject("Container"))
             .withDescription("Build returns the image for one platform.")
-            .withSourceMap(sourceMap("main.go", 37, 1))
-            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "Platform to build for, which defaults to the platform of the engine.", sourceMap: sourceMap("main.go", 40, 2))
+            .withSourceMap(sourceMap("main.go", 40, 1))
+            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "Platform to build for, which defaults to the platform of the engine.", sourceMap: sourceMap("main.go", 43, 2))
         )
         .withFunction(
           function("Publish", typeDef.withObject("Directory"))
             .withDescription("Publish tests and pushes the image under each tag of the version, and it signs\nthe image when the caller sets oidcRequestToken. It returns a directory that\nholds digests.txt, which lists the published digest. The directory is empty\nwhen the published image already has the same definition.")
             .withCachePolicy(FunctionCachePolicy.NEVER)
-            .withSourceMap(sourceMap("main.go", 90, 1))
-            .withArg("registryUsername", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Registry username.", sourceMap: sourceMap("main.go", 93, 2))
-            .withArg("registryPassword", typeDef.withObject("Secret"), description: "Registry password.", sourceMap: sourceMap("main.go", 95, 2))
-            .withArg("force", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Publish the image even when its definition did not change.", sourceMap: sourceMap("main.go", 98, 2))
-            .withArg("revision", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Git commit that the image is built from.", sourceMap: sourceMap("main.go", 101, 2))
-            .withArg("oidcRequestURL", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "OIDC token request URL (ACTIONS_ID_TOKEN_REQUEST_URL in GitHub Actions).", sourceMap: sourceMap("main.go", 104, 2))
-            .withArg("oidcRequestToken", typeDef.withObject("Secret").withOptional(true), description: "Bearer token of the OIDC request (ACTIONS_ID_TOKEN_REQUEST_TOKEN in\nGitHub Actions).", sourceMap: sourceMap("main.go", 108, 2))
+            .withSourceMap(sourceMap("main.go", 93, 1))
+            .withArg("registryUsername", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Registry username.", sourceMap: sourceMap("main.go", 96, 2))
+            .withArg("registryPassword", typeDef.withObject("Secret"), description: "Registry password.", sourceMap: sourceMap("main.go", 98, 2))
+            .withArg("force", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Publish the image even when its definition did not change.", sourceMap: sourceMap("main.go", 101, 2))
+            .withArg("revision", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Git commit that the image is built from.", sourceMap: sourceMap("main.go", 104, 2))
+            .withArg("oidcRequestURL", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "OIDC token request URL (ACTIONS_ID_TOKEN_REQUEST_URL in GitHub Actions).", sourceMap: sourceMap("main.go", 107, 2))
+            .withArg("oidcRequestToken", typeDef.withObject("Secret").withOptional(true), description: "Bearer token of the OIDC request (ACTIONS_ID_TOKEN_REQUEST_TOKEN in\nGitHub Actions).", sourceMap: sourceMap("main.go", 111, 2))
         )
         .withFunction(
           function("Test", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Test verifies on each platform that ldapsearch runs and reports the version of\nthe image tag.")
-            .withSourceMap(sourceMap("main.go", 58, 1))
+            .withSourceMap(sourceMap("main.go", 61, 1))
             .withCheck
         )
         .withConstructor(function("", typeDef.withObject("LdapDebug")))

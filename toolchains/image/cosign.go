@@ -10,7 +10,8 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-const cosignImage = "gcr.io/projectsigstore/cosign:v3.1.7" // renovate: datasource=docker depName=gcr.io/projectsigstore/cosign
+// renovate: datasource=docker depName=gcr.io/projectsigstore/cosign
+const cosignImage = "gcr.io/projectsigstore/cosign:v3.1.7"
 
 // signKeyless signs each digest with cosign keyless signing (Fulcio and
 // Rekor). Cosign requests its own OIDC tokens through the request URL and the

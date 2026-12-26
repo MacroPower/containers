@@ -13,7 +13,6 @@ import (
 	"strings"
 
 	"dagger.io/dagger/core"
-	"golang.org/x/sync/errgroup"
 
 	"dagger/ci/internal/dagger/clients/security"
 	"dagger/ci/internal/dagger/clients/zizmor"
@@ -203,17 +202,17 @@ func (m *Ci) runInModules(ctx context.Context, args ...string) error {
 		WithMountedCache("/root/.cache", core.NewCacheVolume(cacheNamespace+":gocache")).
 		WithMountedDirectory("/src", m.Source)
 
-	g, gCtx := errgroup.WithContext(ctx)
+	// The modules share most of their dependencies, so they run one at a time.
+	// The first one fills the build cache for the others. Parallel runs on a
+	// cold cache compile the dependencies again for each module.
+	var errs []error
 	for _, manifest := range manifests {
 		module := path.Dir(manifest)
-		g.Go(func() error {
-			if _, err := ctr.WithWorkdir("/src/" + module).WithExec(args).Sync(gCtx); err != nil {
-				return fmt.Errorf("%s: %w", module, err)
-			}
-			return nil
-		})
+		if _, err := ctr.WithWorkdir("/src/" + module).WithExec(args).Sync(ctx); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", module, err))
+		}
 	}
-	return g.Wait()
+	return errors.Join(errs...)
 }
 
 // Apps returns the names of the app modules as a JSON array. The workflows

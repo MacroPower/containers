@@ -29,59 +29,59 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Ci", description: "Ci provides the checks of the repository. Create instances with [New].", sourceMap: sourceMap("main.go", 62, 6))
+      typeDef.withObject("Ci", description: "Ci provides the checks of the repository. Create instances with [New].", sourceMap: sourceMap("main.go", 61, 6))
         .withFunction(
           function("Apps", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Apps returns the names of the app modules as a JSON array. The workflows\nread it to run one job for each app.")
-            .withSourceMap(sourceMap("main.go", 221, 1))
+            .withSourceMap(sourceMap("main.go", 220, 1))
         )
         .withFunction(
           function("LintActions", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("LintActions runs zizmor on the GitHub Actions workflows.")
-            .withSourceMap(sourceMap("main.go", 150, 1))
+            .withSourceMap(sourceMap("main.go", 149, 1))
             .withCheck
         )
         .withFunction(
           function("LintCircular", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("LintCircular verifies that the pipeline does not use an image that this\nrepository publishes. Such an image could break the pipeline that has to\nreplace it. The check searches the Go code of this repository, and the code\nof each remote toolchain at the commit that this module runs.")
-            .withSourceMap(sourceMap("main.go", 83, 1))
+            .withSourceMap(sourceMap("main.go", 82, 1))
             .withCheck
         )
         .withFunction(
           function("LintGo", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("LintGo runs golangci-lint on each Dagger module.")
-            .withSourceMap(sourceMap("main.go", 183, 1))
+            .withSourceMap(sourceMap("main.go", 182, 1))
             .withCheck
         )
         .withFunction(
           function("LintRenovate", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("LintRenovate validates the Renovate configuration.")
-            .withSourceMap(sourceMap("main.go", 168, 1))
+            .withSourceMap(sourceMap("main.go", 167, 1))
             .withCheck
         )
         .withFunction(
           function("Readme", typeDef.withObject("Changeset"))
             .withDescription("Readme writes the table of images between the markers in README.md.")
-            .withSourceMap(sourceMap("main.go", 250, 1))
+            .withSourceMap(sourceMap("main.go", 249, 1))
             .withGenerator
         )
         .withFunction(
           function("ScanImage", typeDef.withObject("File"))
             .withDescription("ScanImage scans an image for known vulnerabilities and returns the results as\na SARIF file for GitHub Code Scanning. Findings do not fail the scan.")
-            .withSourceMap(sourceMap("main.go", 279, 1))
-            .withArg("image", typeDef.withObject("Container"), description: "Image to scan.", sourceMap: sourceMap("main.go", 281, 2))
+            .withSourceMap(sourceMap("main.go", 278, 1))
+            .withArg("image", typeDef.withObject("Container"), description: "Image to scan.", sourceMap: sourceMap("main.go", 280, 2))
         )
         .withFunction(
           function("TestGo", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("TestGo runs the Go tests of each Dagger module.")
-            .withSourceMap(sourceMap("main.go", 190, 1))
+            .withSourceMap(sourceMap("main.go", 189, 1))
             .withCheck
         )
         .withConstructor(
           function("", typeDef.withObject("Ci"))
             .withDescription("New creates a [Ci] module.")
-            .withSourceMap(sourceMap("main.go", 68, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "Source directory of the repository.", defaultPath: "/", ignore: [".git", ".claude", ".worktrees", ".devbox", ".task", ".tmp"], sourceMap: sourceMap("main.go", 72, 2))
+            .withSourceMap(sourceMap("main.go", 67, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "Source directory of the repository.", defaultPath: "/", ignore: [".git", ".claude", ".worktrees", ".devbox", ".task", ".tmp"], sourceMap: sourceMap("main.go", 71, 2))
         )
     ]
   }

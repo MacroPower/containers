@@ -28,9 +28,10 @@ const (
 
 	// upstreamOnly matches the modules that push the mirrors. They must not
 	// use a mirror, because they have to work when the mirrors are missing.
+	// The image toolchain is in toolchainRepo.
 	upstreamOnly = `^(mirror|toolchains/image)/[^/]+\.go$`
 
-	// toolchainRepo holds the remote toolchains that this module imports.
+	// toolchainRepo holds the remote toolchains that the modules import.
 	toolchainRepo = "github.com/MacroPower/x"
 
 	// Docker Hub is the only registry that publishes this image.
@@ -92,56 +93,64 @@ func New(
 // it. Mirrors that pin a digest are identical to the upstream image, so the
 // check accepts them outside the modules that push the mirrors. It searches the
 // Go code of this repository, and the code of each remote toolchain at the
-// commit that this module runs.
+// commit that a module of this repository runs.
 //
 // +check
 func (m *Ci) LintCircular(ctx context.Context) error {
-	if err := searchOwnImages(ctx, "this repository", m.Source); err != nil {
+	if err := searchOwnImages(ctx, "this repository", m.Source, "."); err != nil {
 		return err
 	}
 
-	clients := core.NewCurrentModule().Source().Directory("internal/dagger/clients")
-	files, err := clients.Glob(ctx, "*/*.gen.go")
+	files, err := m.Source.Glob(ctx, "**/internal/dagger/clients/*/*.gen.go")
 	if err != nil {
 		return fmt.Errorf("list clients: %w", err)
 	}
 	commits := make(map[string]string)
 	for _, file := range files {
-		name := path.Dir(file)
-		if _, ok := commits[name]; !ok {
-			commits[name] = ""
+		client := path.Dir(file)
+		if _, ok := commits[client]; !ok {
+			commits[client] = ""
 		}
-		contents, err := clients.File(file).Contents(ctx)
+		contents, err := m.Source.File(file).Contents(ctx)
 		if err != nil {
 			return fmt.Errorf("read client %s: %w", file, err)
 		}
 		if match := toolchainCommit.FindStringSubmatch(contents); match != nil {
-			commits[name] = match[1]
+			commits[client] = match[1]
 		}
 	}
-	for name, commit := range commits {
+
+	// Several modules can import the same commit of a toolchain, and one search
+	// covers all of them.
+	type toolchain struct{ dir, commit string }
+	searched := make(map[toolchain]bool)
+	for client, commit := range commits {
 		if commit == "" {
-			return fmt.Errorf("%w: client %s", errNoCommit, name)
+			return fmt.Errorf("%w: client %s", errNoCommit, client)
 		}
-		dir := "toolchains/" + name
-		source := core.Git("https://" + toolchainRepo).Commit(commit).Tree().Directory(dir)
-		if err := searchOwnImages(ctx, toolchainRepo+"/"+dir, source); err != nil {
+		t := toolchain{dir: "toolchains/" + path.Base(client), commit: commit}
+		if searched[t] {
+			continue
+		}
+		searched[t] = true
+		tree := core.Git("https://" + toolchainRepo).Commit(commit).Tree()
+		if err := searchOwnImages(ctx, toolchainRepo, tree, t.dir); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// searchOwnImages returns [errCircular] when Go code in the source names an
-// image of [ownRegistry] that is not a pinned mirror.
-func searchOwnImages(ctx context.Context, name string, source *core.Directory) error {
-	results, err := source.Search(ctx, ownRegistry, core.DirectorySearchOpts{
+// searchOwnImages returns [errCircular] when Go code in a directory of the
+// repository names an image of [ownRegistry] that is not a pinned mirror.
+func searchOwnImages(ctx context.Context, name string, repository *core.Directory, dir string) error {
+	results, err := repository.Directory(dir).Search(ctx, ownRegistry, core.DirectorySearchOpts{
 		Globs:       []string{"**/*.go"},
 		Literal:     true,
 		Insensitive: true,
 	})
 	if err != nil {
-		return fmt.Errorf("search %s: %w", name, err)
+		return fmt.Errorf("search %s of %s: %w", dir, name, err)
 	}
 
 	var errs []error
@@ -150,6 +159,7 @@ func searchOwnImages(ctx context.Context, name string, source *core.Directory) e
 		if err != nil {
 			return fmt.Errorf("read search result: %w", err)
 		}
+		file = path.Join(dir, file)
 		line, err := result.LineNumber(ctx)
 		if err != nil {
 			return fmt.Errorf("read search result: %w", err)
@@ -168,10 +178,8 @@ func searchOwnImages(ctx context.Context, name string, source *core.Directory) e
 // usesOwnImage reports whether a line of Go code names an image that the
 // pipeline must not use.
 func usesOwnImage(file, line string) bool {
-	if strings.HasPrefix(strings.TrimSpace(line), "// renovate: ") {
-		// The comment repeats the name of the image on the next line.
-		return false
-	}
+	// The comment repeats the name of the image that it follows or precedes.
+	line, _, _ = strings.Cut(line, "// renovate: ")
 	if !upstreamOnlyFile.MatchString(file) {
 		line = pinnedMirror.ReplaceAllString(line, "")
 	}

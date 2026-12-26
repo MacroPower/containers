@@ -46,7 +46,7 @@ func Connect(connections ...*dagger.Client) *Client {
 	if len(connections) == 1 {
 		connection = connections[0]
 	}
-	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "github.com/MacroPower/x/toolchains/security@main", "6e9f3a773453fdd42f5a566df7b472fa2535a123"))
+	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "github.com/MacroPower/x/toolchains/security@main", "dc631a77da456ef0e0a0aa2a28d381068ba2dc74"))
 	return &Client{Query: &Query{query: q}}
 }
 

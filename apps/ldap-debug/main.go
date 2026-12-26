@@ -17,6 +17,15 @@ import (
 const (
 	name = "ldap-debug"
 
+	// registry is the registry namespace that holds the image.
+	registry = "ghcr.io/macropower"
+
+	// rollingTag is the tag that every publish moves to the published image.
+	rollingTag = "rolling"
+
+	// sourceURL is the repository that GitHub Packages links the image to.
+	sourceURL = "https://github.com/MacroPower/containers"
+
 	// version is the upstream version of the ldap-utils package. The Debian
 	// release of baseImage must ship this version.
 	// renovate: datasource=deb depName=ldap-utils
@@ -109,14 +118,16 @@ func (m *LdapDebug) Publish(
 	// +optional
 	oidcRequestToken *core.Secret,
 ) (*core.Directory, error) {
+	module := image.New()
+	repository := registry + "/" + name
 	definition := core.NewCurrentModule().Source()
 	if !force {
-		current, err := image.New().IsCurrent(ctx, name, definition, image.ImageIsCurrentOpts{
+		current, err := module.IsCurrent(ctx, repository+":"+rollingTag, definition, image.ImageIsCurrentOpts{
 			RegistryUsername: registryUsername,
 			RegistryPassword: registryPassword,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("compare with published image: %w", err)
+			return nil, fmt.Errorf("compare with published image (to publish a new image for the first time, set force): %w", err)
 		}
 		if current {
 			return core.NewDirectory(), nil
@@ -129,13 +140,32 @@ func (m *LdapDebug) Publish(
 
 	variants := make([]*core.Container, len(platforms))
 	for i, platform := range platforms {
-		variants[i] = m.Build(platform)
+		variants[i] = module.WithMetadata(m.Build(platform), image.ImageWithMetadataOpts{
+			Title:    name,
+			Source:   sourceURL,
+			URL:      "https://" + repository,
+			Version:  version,
+			Revision: revision,
+			Vendor:   "macropower",
+		})
 	}
-	return image.New().Publish(name, version, variants, definition, image.ImagePublishOpts{
-		Revision:         revision,
+	tags, err := module.VersionTags(ctx, version, image.ImageVersionTagsOpts{Rolling: rollingTag})
+	if err != nil {
+		return nil, fmt.Errorf("derive tags: %w", err)
+	}
+	refs, err := module.Publish(ctx, repository, tags, variants, image.ImagePublishOpts{
+		Definition:       definition,
 		RegistryUsername: registryUsername,
 		RegistryPassword: registryPassword,
 		OidcRequestURL:   oidcRequestURL,
 		OidcRequestToken: oidcRequestToken,
-	}), nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	checksums, err := module.FormatDigestChecksums(ctx, refs)
+	if err != nil {
+		return nil, fmt.Errorf("format checksums: %w", err)
+	}
+	return core.NewDirectory().WithNewFile("digests.txt", checksums), nil
 }

@@ -49,7 +49,7 @@ package of a new image as private, so check the visibility in its package
 settings after the first copy.
 
 The modules of this repository use the mirrors too, and they must pin the digest.
-The `mirror` and `toolchains/image` modules must not use a mirror, because they
+The `mirror` module and the `image` toolchain must not use a mirror, because they
 have to work when the mirrors are missing. The `lint-circular` check enforces
 both rules.
 
@@ -79,24 +79,26 @@ generated code holds line numbers, so most edits change it.
 | --- | --- |
 | `apps/<name>` | The module that builds, tests, and publishes one image |
 | `mirror` | The list of upstream images to copy, and the module that copies them |
-| `toolchains/image` | The shared module that tags, labels, pushes, signs, and copies images |
 | `ci` | The checks that cover the whole repository, and the vulnerability scan |
 
-The `ci` module imports the `security` and `zizmor` toolchains from
-[MacroPower/x](https://github.com/MacroPower/x), and `dagger.lock` pins their
-commit. Projects in that repository can use the images of this one. A pipeline
-that depends on its own images cannot replace a broken one, so the modules here
-must not use an image that this repository builds. The `lint-circular` check
-enforces that rule for this repository and for the imported toolchains.
+The modules import toolchains from [MacroPower/x](https://github.com/MacroPower/x),
+and `dagger.lock` pins their commit. The `image` toolchain tags, labels, pushes,
+signs, and copies images. The `ci` module uses the `security` and `zizmor`
+toolchains.
+
+Projects in `MacroPower/x` can use the images of this repository. A pipeline that
+depends on its own images cannot replace a broken one, so the modules here must
+not use an image that this repository builds. The `lint-circular` check enforces
+that rule for this repository and for the imported toolchains.
 
 ## Adding an image
 
-1. Create the module, and give it access to the shared module:
+1. Create the module, and give it access to the `image` toolchain:
 
    ```sh
    dagger module init go --name my-app --path apps/my-app --install -y
    cd apps/my-app
-   dagger module client add ../../toolchains/image --sdk=go -y
+   dagger module client add github.com/MacroPower/x/toolchains/image@main --sdk=go -y
    ```
 
 2. Copy `apps/ldap-debug/main.go` to `apps/my-app/main.go`. Change the package

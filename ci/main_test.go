@@ -21,6 +21,8 @@ func TestUsesOwnImage(t *testing.T) {
 		"mirror in image module":   {file: "toolchains/image/main.go", line: `"` + ownRegistry + `mirror/debian` + digest + `"`, want: true},
 		"mirror in image tests":    {file: "toolchains/image/tests/main.go", line: `"` + ownRegistry + `mirror/debian` + digest + `"`},
 		"Renovate comment":         {file: "apps/a/main.go", line: "\t// renovate: datasource=docker depName=" + ownRegistry + "mirror/debian"},
+		"comment after a mirror":   {file: "toolchains/image/tests/main.go", line: `"` + ownRegistry + `mirror/a` + digest + `" // renovate: datasource=docker depName=` + ownRegistry + `mirror/a`},
+		"comment after an image":   {file: "apps/a/main.go", line: `"` + ownRegistry + `ldap-debug:2.6.10" // renovate: datasource=pypi depName=a`, want: true},
 		"image of another project": {file: "apps/a/main.go", line: `"ghcr.io/zizmorcore/zizmor:1.33.1"`},
 	}
 	for name, tc := range tcs {

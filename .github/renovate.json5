@@ -41,9 +41,15 @@
     // they wait for review.
     {
       matchFileNames: ["apps/kubernetes-python/**"],
-      matchPackageNames: ["public.ecr.aws/docker/library/python"],
+      matchPackageNames: ["ghcr.io/macropower/mirror/python"],
       matchUpdateTypes: ["minor"],
       automerge: false,
+    },
+    // Renovate compares Node.js images by full versions, and the mirror holds only
+    // tags such as 24-slim.
+    {
+      matchPackageNames: ["ghcr.io/macropower/mirror/**"],
+      versioning: "docker",
     },
     // The mirror keeps its tags, because other repositories pull them. Renovate
     // updates only the digests. To mirror another tag, add it to the list.

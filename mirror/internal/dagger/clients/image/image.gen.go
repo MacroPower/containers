@@ -10,7 +10,7 @@ import (
 )
 
 // Image publishes container images. Create instances with [New].
-type Image struct { // image (../../main.go:56:6)
+type Image struct { // image (../../main.go:55:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -37,16 +37,16 @@ type ImageCopyOpts struct {
 	//
 	// Registry username.
 	//
-	RegistryUsername string // image (../../main.go:218:2)
+	RegistryUsername string // image (../../main.go:217:2)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (../../main.go:221:2)
+	RegistryPassword *Secret // image (../../main.go:220:2)
 }
 
 // Copy copies an upstream image to the registry. The copy keeps the digest and
 // every platform of the upstream image.
-func (r *Image) Copy(ctx context.Context, source string, name string, tag string, opts ...ImageCopyOpts) error { // image (../../main.go:208:1)
+func (r *Image) Copy(ctx context.Context, source string, name string, tag string, opts ...ImageCopyOpts) error { // image (../../main.go:207:1)
 	if r.copy_ != nil {
 		return nil
 	}
@@ -128,16 +128,16 @@ type ImageIsCurrentOpts struct {
 	//
 	// Registry username.
 	//
-	RegistryUsername string // image (../../main.go:90:2)
+	RegistryUsername string // image (../../main.go:89:2)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (../../main.go:93:2)
+	RegistryPassword *Secret // image (../../main.go:92:2)
 }
 
 // IsCurrent reports whether the rolling tag of an image was published from the
 // same definition. It returns false when the registry does not hold the tag.
-func (r *Image) IsCurrent(ctx context.Context, name string, definition *Directory, opts ...ImageIsCurrentOpts) (bool, error) { // image (../../main.go:82:1)
+func (r *Image) IsCurrent(ctx context.Context, name string, definition *Directory, opts ...ImageIsCurrentOpts) (bool, error) { // image (../../main.go:81:1)
 	assertNotNil("definition", definition)
 	if r.isCurrent != nil {
 		return *r.isCurrent, nil
@@ -164,7 +164,7 @@ func (r *Image) IsCurrent(ctx context.Context, name string, definition *Director
 
 // Platforms returns the platforms of an image, such as "linux/amd64". It sends
 // one request, so it uses less of a rate limit than a pull does.
-func (r *Image) Platforms(ctx context.Context, reference string) ([]string, error) { // image (../../main.go:234:1)
+func (r *Image) Platforms(ctx context.Context, reference string) ([]string, error) { // image (../../main.go:233:1)
 	q := r.query.Select("platforms")
 	q = q.Arg("reference", reference)
 
@@ -179,24 +179,24 @@ type ImagePublishOpts struct {
 	//
 	// Git commit that the image is built from.
 	//
-	Revision string // image (../../main.go:157:2)
+	Revision string // image (../../main.go:156:2)
 	//
 	// Registry username.
 	//
-	RegistryUsername string // image (../../main.go:160:2)
+	RegistryUsername string // image (../../main.go:159:2)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (../../main.go:163:2)
+	RegistryPassword *Secret // image (../../main.go:162:2)
 	//
 	// OIDC token request URL (ACTIONS_ID_TOKEN_REQUEST_URL in GitHub Actions).
 	//
-	OidcRequestURL string // image (../../main.go:166:2)
+	OidcRequestURL string // image (../../main.go:165:2)
 	//
 	// Bearer token of the OIDC request (ACTIONS_ID_TOKEN_REQUEST_TOKEN in
 	// GitHub Actions).
 	//
-	OidcRequestToken *Secret // image (../../main.go:170:2)
+	OidcRequestToken *Secret // image (../../main.go:169:2)
 }
 
 // Publish pushes the platform variants as one image under each tag of the
@@ -204,7 +204,7 @@ type ImagePublishOpts struct {
 // rolling tag moves last, so a failed publish leaves it on the previous image.
 // Publish returns a directory that holds digests.txt, which lists the published
 // digest for actions/attest-build-provenance.
-func (r *Image) Publish(name string, version string, variants []*Container, definition *Directory, opts ...ImagePublishOpts) *Directory { // image (../../main.go:145:1)
+func (r *Image) Publish(name string, version string, variants []*Container, definition *Directory, opts ...ImagePublishOpts) *Directory { // image (../../main.go:144:1)
 	assertNotNil("definition", definition)
 	q := r.query.Select("publish")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -238,7 +238,7 @@ func (r *Image) Publish(name string, version string, variants []*Container, defi
 }
 
 // Registry namespace that holds the images, such as "ghcr.io/macropower".
-func (r *Image) Registry(ctx context.Context) (string, error) { // image (../../main.go:58:2)
+func (r *Image) Registry(ctx context.Context) (string, error) { // image (../../main.go:57:2)
 	if r.registry != nil {
 		return *r.registry, nil
 	}
@@ -263,15 +263,15 @@ type ImageOpts struct {
 	//
 	//
 	// Default: "ghcr.io/macropower"
-	Registry string // image (../../main.go:67:2)
+	Registry string // image (../../main.go:66:2)
 	//
 	// Plain HTTP registry service to push to. The tests of this module set it.
 	//
-	Service *Service // image (../../main.go:70:2)
+	Service *Service // image (../../main.go:69:2)
 }
 
 // New creates an [Image] module.
-func (r *Query) Image(opts ...ImageOpts) *Image { // image (../../main.go:64:1)
+func (r *Query) Image(opts ...ImageOpts) *Image { // image (../../main.go:63:1)
 	q := r.query.Select("image")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `registry` optional argument

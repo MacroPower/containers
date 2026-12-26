@@ -4,6 +4,6 @@
     "cmd/image-dispatch/main.go": "93301391863215f3f8c470cb00c97d25d6bfe9c75ab901c5bdd7bf92755e3a6e",
     "dagger.gen.go": "9dc4bcf1e41fcaa2589073ef79306375ba39111f031b62f219696bf891ca1242",
     "internal/dagger/dagger.gen.go": "0f6c037b1922dc61ff32dc41c0079163c0a79f971dca3585613699af32789378",
-    "internal/dagger/entrypoint/main.dang": "f754923f6931116c95cb12e175143e92e86e0c91cae5ff3f2fe353da499f10ad"
+    "internal/dagger/entrypoint/main.dang": "7716617dfafedb90b43464a4ecfaf403fbe061a46839489e970254f1f8a18f59"
   }
 }

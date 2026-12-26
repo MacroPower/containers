@@ -22,8 +22,8 @@ const (
 	// renovate: datasource=deb depName=ldap-utils
 	version = "2.6.10"
 
-	// renovate: datasource=docker depName=public.ecr.aws/docker/library/debian
-	baseImage = "public.ecr.aws/docker/library/debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979"
+	// renovate: datasource=docker depName=ghcr.io/macropower/mirror/debian
+	baseImage = "ghcr.io/macropower/mirror/debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979"
 )
 
 // errVersion indicates that the image holds another version than its tag.

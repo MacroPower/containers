@@ -48,9 +48,14 @@ To mirror another image, add it to `mirror/images.go`. GHCR might create the
 package of a new image as private, so check the visibility in its package
 settings after the first copy.
 
-The modules that build this repository pull from the upstream registries. They
-must not use a mirror, because the `lint-circular` check rejects each image of
-`ghcr.io/macropower`.
+The modules of this repository use the mirrors too, and they must pin the digest.
+The `mirror` and `toolchains/image` modules must not use a mirror, because they
+have to work when the mirrors are missing. The `lint-circular` check enforces
+both rules.
+
+To move an app to a new tag, such as a new Python minor, first add the tag to
+`mirror/images.go`. Renovate proposes the tag for the app after the `mirror`
+workflow has copied it.
 
 ## Development
 
@@ -81,7 +86,7 @@ The `ci` module imports the `security` and `zizmor` toolchains from
 [MacroPower/x](https://github.com/MacroPower/x), and `dagger.lock` pins their
 commit. Projects in that repository can use the images of this one. A pipeline
 that depends on its own images cannot replace a broken one, so the modules here
-must not use an image that this repository publishes. The `lint-circular` check
+must not use an image that this repository builds. The `lint-circular` check
 enforces that rule for this repository and for the imported toolchains.
 
 ## Adding an image

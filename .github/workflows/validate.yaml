@@ -60,7 +60,30 @@ jobs:
           cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
           enable-github-summary: "true"
 
-  # This job runs each check that does not belong to an app.
+  # The test reads the upstream registries, so an outage there must not block a
+  # change that does not affect the mirror.
+  mirror:
+    name: mirror
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # --since compares with the base commit
+
+      - name: Test mirror
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "v1.0.0"
+          verb: check
+          args: >-
+            ${{ github.event_name == 'pull_request' && format('--since={0}', github.event.pull_request.base.sha) || '' }}
+            "mirror:*"
+          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          enable-github-summary: "true"
+
+  # This job runs each check that does not belong to an app or to the mirror.
   repository:
     name: repository
     needs: apps
@@ -76,6 +99,6 @@ jobs:
         with:
           version: "v1.0.0"
           verb: check
-          args: --skip="${{ join(fromJSON(needs.apps.outputs.names), ':*" --skip="') }}:*"
+          args: --skip="mirror:*" --skip="${{ join(fromJSON(needs.apps.outputs.names), ':*" --skip="') }}:*"
           cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
           enable-github-summary: "true"

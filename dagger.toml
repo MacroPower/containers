@@ -41,3 +41,11 @@ source = "ci"
 is-module = true
 name = "ci"
 clients = ["github.com/MacroPower/x/toolchains/security@main", "github.com/MacroPower/x/toolchains/zizmor@main"]
+
+[modules.mirror]
+source = "mirror"
+
+[sdks.go.scopes.mirror]
+is-module = true
+name = "mirror"
+clients = ["./toolchains/image"]

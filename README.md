@@ -29,6 +29,29 @@ cosign verify ghcr.io/macropower/ldap-debug:rolling \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
+## Mirrors
+
+The `mirror` workflow copies upstream images to `ghcr.io/macropower/mirror`, for
+pipelines that reach the pull rate limits of the upstream registries. To use a
+mirror, replace the registry prefix and keep the name, the tag, and the digest:
+
+```diff
+-public.ecr.aws/docker/library/debian:13-slim
++ghcr.io/macropower/mirror/debian:13-slim
+```
+
+Each mirror has the same digest and the same platforms as the upstream image, so
+an existing digest pin remains valid. The upstream project builds the image, so
+a mirror does not carry a signature or an attestation of this repository.
+
+To mirror another image, add it to `mirror/images.go`. GHCR might create the
+package of a new image as private, so check the visibility in its package
+settings after the first copy.
+
+The modules that build this repository pull from the upstream registries. They
+must not use a mirror, because the `lint-circular` check rejects each image of
+`ghcr.io/macropower`.
+
 ## Development
 
 [Devbox](https://www.jetify.com/devbox) installs the tools. Dagger also needs a
@@ -50,7 +73,8 @@ generated code holds line numbers, so most edits change it.
 | Path | Content |
 | --- | --- |
 | `apps/<name>` | The module that builds, tests, and publishes one image |
-| `toolchains/image` | The shared module that tags, labels, pushes, and signs images |
+| `mirror` | The list of upstream images to copy, and the module that copies them |
+| `toolchains/image` | The shared module that tags, labels, pushes, signs, and copies images |
 | `ci` | The checks that cover the whole repository, and the vulnerability scan |
 
 The `ci` module imports the `security` and `zizmor` toolchains from

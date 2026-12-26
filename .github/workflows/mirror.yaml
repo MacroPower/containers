@@ -1,0 +1,67 @@
+name: mirror
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "mirror/**"
+      - ".github/workflows/mirror.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: images
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.images.outputs.output }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List images
+        id: images
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "v1.0.0"
+          call: mirror names
+          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+
+  copy:
+    name: copy (${{ matrix.image }})
+    needs: images
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.images.outputs.names) }}
+    permissions:
+      contents: read
+      packages: write # push the image to ghcr.io
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Copy image
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "v1.0.0"
+          call: >-
+            mirror copy
+            --name="${{ matrix.image }}"
+            --registry-username="${{ github.actor }}"
+            --registry-password=env://REGISTRY_PASSWORD
+          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          enable-github-summary: "true"
+        env:
+          REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}

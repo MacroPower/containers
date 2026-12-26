@@ -1,0 +1,10 @@
+package mirror
+
+// images lists the upstream images to mirror. Each entry pins a digest, and
+// Renovate updates it when upstream moves the tag. The mirror keeps the last
+// path segment and the tag, such as "debian:13-slim".
+var images = []string{
+	"public.ecr.aws/docker/library/debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979", // renovate: datasource=docker depName=public.ecr.aws/docker/library/debian
+	"public.ecr.aws/docker/library/node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",   // renovate: datasource=docker depName=public.ecr.aws/docker/library/node
+	"public.ecr.aws/docker/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e",   // renovate: datasource=docker depName=public.ecr.aws/docker/library/node
+}

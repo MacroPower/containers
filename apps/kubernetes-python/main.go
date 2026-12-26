@@ -24,8 +24,8 @@ const (
 	// renovate: datasource=pypi depName=requests
 	requestsVersion = "2.34.2"
 
-	// renovate: datasource=docker depName=public.ecr.aws/docker/library/python
-	baseImage = "public.ecr.aws/docker/library/python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc"
+	// renovate: datasource=docker depName=ghcr.io/macropower/mirror/python
+	baseImage = "ghcr.io/macropower/mirror/python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc"
 )
 
 // errVersion indicates that the image holds another version than its tag.

@@ -26,6 +26,10 @@ const (
 	// The split literal keeps LintCircular from matching this line.
 	ownRegistry = "ghcr.io/" + "macropower/"
 
+	// upstreamOnly matches the modules that push the mirrors. They must not
+	// use a mirror, because they have to work when the mirrors are missing.
+	upstreamOnly = `^(mirror|toolchains/image)/[^/]+\.go$`
+
 	// toolchainRepo holds the remote toolchains that this module imports.
 	toolchainRepo = "github.com/MacroPower/x"
 
@@ -41,8 +45,8 @@ const (
 	tableEnd   = "<!-- images:end -->"
 
 	renovateConfig = ".github/renovate.json5"
-	// renovate: datasource=docker depName=public.ecr.aws/docker/library/node
-	renovateImage = "public.ecr.aws/docker/library/node:24-slim"
+	// renovate: datasource=docker depName=ghcr.io/macropower/mirror/node
+	renovateImage = "ghcr.io/macropower/mirror/node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202"
 	// renovate: datasource=npm depName=renovate
 	renovateVersion = "45.49.13"
 )
@@ -56,6 +60,13 @@ var (
 	// errNoMarkers indicates that the README has no place for the table.
 	errNoMarkers = errors.New("image table markers not found")
 )
+
+// pinnedMirror matches a mirror that pins a digest. The digest makes it identical
+// to the upstream image, so a build of this repository cannot break it.
+var pinnedMirror = regexp.MustCompile(regexp.QuoteMeta(ownRegistry) + `mirror/[^"@\s]+@sha256:[0-9a-f]{64}`)
+
+// upstreamOnlyFile is the compiled form of upstreamOnly.
+var upstreamOnlyFile = regexp.MustCompile(upstreamOnly)
 
 // toolchainCommit matches the commit in the source links of a generated client.
 var toolchainCommit = regexp.MustCompile(regexp.QuoteMeta(toolchainRepo) + `/tree/([0-9a-f]{40})/`)
@@ -77,9 +88,11 @@ func New(
 }
 
 // LintCircular verifies that the pipeline does not use an image that this
-// repository publishes. Such an image could break the pipeline that has to
-// replace it. The check searches the Go code of this repository, and the code
-// of each remote toolchain at the commit that this module runs.
+// repository builds. Such an image could break the pipeline that has to replace
+// it. Mirrors that pin a digest are identical to the upstream image, so the
+// check accepts them outside the modules that push the mirrors. It searches the
+// Go code of this repository, and the code of each remote toolchain at the
+// commit that this module runs.
 //
 // +check
 func (m *Ci) LintCircular(ctx context.Context) error {
@@ -120,30 +133,49 @@ func (m *Ci) LintCircular(ctx context.Context) error {
 }
 
 // searchOwnImages returns [errCircular] when Go code in the source names an
-// image of [ownRegistry].
+// image of [ownRegistry] that is not a pinned mirror.
 func searchOwnImages(ctx context.Context, name string, source *core.Directory) error {
 	results, err := source.Search(ctx, ownRegistry, core.DirectorySearchOpts{
 		Globs:       []string{"**/*.go"},
 		Literal:     true,
 		Insensitive: true,
-		Limit:       1,
 	})
 	if err != nil {
 		return fmt.Errorf("search %s: %w", name, err)
 	}
-	if len(results) == 0 {
-		return nil
-	}
 
-	file, err := results[0].FilePath(ctx)
-	if err != nil {
-		return fmt.Errorf("read search result: %w", err)
+	var errs []error
+	for _, result := range results {
+		file, err := result.FilePath(ctx)
+		if err != nil {
+			return fmt.Errorf("read search result: %w", err)
+		}
+		line, err := result.LineNumber(ctx)
+		if err != nil {
+			return fmt.Errorf("read search result: %w", err)
+		}
+		text, err := result.MatchedLines(ctx)
+		if err != nil {
+			return fmt.Errorf("read search result: %w", err)
+		}
+		if usesOwnImage(file, text) {
+			errs = append(errs, fmt.Errorf("%w: %s at %s:%d: %s", errCircular, name, file, line, strings.TrimSpace(text)))
+		}
 	}
-	line, err := results[0].LineNumber(ctx)
-	if err != nil {
-		return fmt.Errorf("read search result: %w", err)
+	return errors.Join(errs...)
+}
+
+// usesOwnImage reports whether a line of Go code names an image that the
+// pipeline must not use.
+func usesOwnImage(file, line string) bool {
+	if strings.HasPrefix(strings.TrimSpace(line), "// renovate: ") {
+		// The comment repeats the name of the image on the next line.
+		return false
 	}
-	return fmt.Errorf("%w: %s uses an image of %s at %s:%d", errCircular, name, ownRegistry, file, line)
+	if !upstreamOnlyFile.MatchString(file) {
+		line = pinnedMirror.ReplaceAllString(line, "")
+	}
+	return strings.Contains(strings.ToLower(line), ownRegistry)
 }
 
 // LintActions runs zizmor on the GitHub Actions workflows.

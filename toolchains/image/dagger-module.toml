@@ -1,5 +1,0 @@
-name = "image"
-
-[entrypoint]
-kind = "dang"
-source = "./internal/dagger/entrypoint"

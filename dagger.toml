@@ -6,25 +6,13 @@ source = "dagger.io/sdk/go"
 [sdks.go]
 module = "go-sdk"
 
-[sdks.go.scopes."toolchains/image"]
-is-module = true
-name = "image"
-
-[modules.image-tests]
-source = "toolchains/image/tests"
-
-[sdks.go.scopes."toolchains/image/tests"]
-is-module = true
-name = "tests"
-clients = ["./toolchains/image"]
-
 [modules.ldap-debug]
 source = "apps/ldap-debug"
 
 [sdks.go.scopes."apps/ldap-debug"]
 is-module = true
 name = "ldap-debug"
-clients = ["./toolchains/image"]
+clients = ["github.com/MacroPower/x/toolchains/image@main"]
 
 [modules.kubernetes-python]
 source = "apps/kubernetes-python"
@@ -32,7 +20,7 @@ source = "apps/kubernetes-python"
 [sdks.go.scopes."apps/kubernetes-python"]
 is-module = true
 name = "kubernetes-python"
-clients = ["./toolchains/image"]
+clients = ["github.com/MacroPower/x/toolchains/image@main"]
 
 [modules.ci]
 source = "ci"
@@ -48,4 +36,4 @@ source = "mirror"
 [sdks.go.scopes.mirror]
 is-module = true
 name = "mirror"
-clients = ["./toolchains/image"]
+clients = ["github.com/MacroPower/x/toolchains/image@main"]

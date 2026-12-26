@@ -4,6 +4,6 @@
     "cmd/kubernetes-python-dispatch/main.go": "f1edc771ed9be7f83240db545989ce0ab2ec6c6d2223c6f30ea6a8eab8c7f900",
     "dagger.gen.go": "c64bee4b4d63f3255e31dc6b99dfc9f314a00ecb7be3ae404d557315ff017d54",
     "internal/dagger/dagger.gen.go": "b18df2672f930f74a4ede788678fc1713d5430aebd656e541d2befb7cc59e78e",
-    "internal/dagger/entrypoint/main.dang": "30c09df563916fb36510a43f03055ad189a543b023e69f72bc8428de41c90f61"
+    "internal/dagger/entrypoint/main.dang": "f4769aaf90c325d0f261f02fa368895605fae8d0d8d8df074b0118b60b6bfc1b"
   }
 }

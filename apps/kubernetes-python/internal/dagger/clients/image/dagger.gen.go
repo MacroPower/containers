@@ -20,6 +20,7 @@ type Directory = core.Directory
 type ID = core.ID
 type Node = core.Node
 type NodeClient = core.NodeClient
+type Platform = core.Platform
 type Secret = core.Secret
 type Service = core.Service
 type Void = core.Void
@@ -46,7 +47,7 @@ func Connect(connections ...*dagger.Client) *Client {
 	if len(connections) == 1 {
 		connection = connections[0]
 	}
-	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../toolchains/image", ""))
+	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "github.com/MacroPower/x/toolchains/image@main", "dc631a77da456ef0e0a0aa2a28d381068ba2dc74"))
 	return &Client{Query: &Query{query: q}}
 }
 

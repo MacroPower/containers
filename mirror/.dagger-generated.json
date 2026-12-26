@@ -4,6 +4,6 @@
     "cmd/mirror-dispatch/main.go": "ff7c87a1b3aac8ef362f1b51536c9fdcec1d5e699b676bc520a1274216a27b90",
     "dagger.gen.go": "d5cfbe465b837698f0bec534f87103c15538ac2668e67e28f514c31b44318432",
     "internal/dagger/dagger.gen.go": "d88b16954d5b320b4988e55ad96f80c9ab326ce385dd2bae77d655e4f9201200",
-    "internal/dagger/entrypoint/main.dang": "4a7af61607e61e18b5a6d4f59a3819be990775e4326d013133c3a3972f9906bb"
+    "internal/dagger/entrypoint/main.dang": "2d7989a336d237196108277989b561e576af66a88f6c4543cee4b66a388c93c9"
   }
 }

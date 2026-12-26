@@ -16,6 +16,9 @@ import (
 	"dagger/mirror/internal/dagger/clients/image"
 )
 
+// registry is the registry namespace that holds the mirrors.
+const registry = "ghcr.io/macropower"
+
 var (
 	// errNotListed indicates that the list of images does not hold a name.
 	errNotListed = errors.New("image not listed in mirror/images.go")
@@ -63,8 +66,7 @@ func (m *Mirror) Copy(
 		if mirrorName(source) != name {
 			continue
 		}
-		repository, tag, _ := strings.Cut(name, ":")
-		return image.New().Copy(ctx, source, "mirror/"+repository, tag, image.ImageCopyOpts{
+		return image.New().Copy(ctx, source, registry+"/mirror/"+name, image.ImageCopyOpts{
 			RegistryUsername: registryUsername,
 			RegistryPassword: registryPassword,
 		})
@@ -80,11 +82,6 @@ func (m *Mirror) Copy(
 // +check
 func (m *Mirror) Test(ctx context.Context) error {
 	module := image.New()
-	registry, err := module.Registry(ctx)
-	if err != nil {
-		return fmt.Errorf("read registry: %w", err)
-	}
-
 	seen := make(map[string]bool)
 	var errs []error
 	for _, source := range images {

@@ -10,17 +10,19 @@ import (
 )
 
 // Image publishes container images. Create instances with [New].
-type Image struct { // image (../../main.go:55:6)
+type Image struct { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L52)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
 	// field again.
 	refetchID bool
 
-	copy_     *Void
-	id        *ID
-	isCurrent *bool
-	registry  *string
+	copy_                 *Void
+	formatDigestChecksums *string
+	id                    *ID
+	isCurrent             *bool
+	isPrerelease          *bool
+	registryHost          *string
 }
 
 func (r *Image) WithGraphQLQuery(q *querybuilder.Selection) *Image {
@@ -35,18 +37,20 @@ func (r *Image) WithGraphQLQuery(q *querybuilder.Selection) *Image {
 // ImageCopyOpts contains options for Image.Copy
 type ImageCopyOpts struct {
 	//
-	// Registry username.
+	// Username for the registry of target.
 	//
-	RegistryUsername string // image (../../main.go:217:2)
+	RegistryUsername string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L206)
 	//
-	// Registry password.
+	// Password for the registry of target.
 	//
-	RegistryPassword *Secret // image (../../main.go:220:2)
+	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L209)
 }
 
-// Copy copies an upstream image to the registry. The copy keeps the digest and
-// every platform of the upstream image.
-func (r *Image) Copy(ctx context.Context, source string, name string, tag string, opts ...ImageCopyOpts) error { // image (../../main.go:207:1)
+// Copy copies an image to another repository, such as a mirror of an upstream
+// image. The copy keeps the digest and every platform of the source image. Copy
+// does not sign the image. It tries again after a delay when a registry reports
+// a rate limit.
+func (r *Image) Copy(ctx context.Context, source string, target string, opts ...ImageCopyOpts) error { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L197)
 	if r.copy_ != nil {
 		return nil
 	}
@@ -62,10 +66,37 @@ func (r *Image) Copy(ctx context.Context, source string, name string, tag string
 		}
 	}
 	q = q.Arg("source", source)
-	q = q.Arg("name", name)
-	q = q.Arg("tag", tag)
+	q = q.Arg("target", target)
 
 	return q.Execute(ctx)
+}
+
+// DeduplicateDigests returns the first reference to each sha256 digest. It
+// drops each reference that does not have a digest.
+func (r *Image) DeduplicateDigests(ctx context.Context, refs []string) ([]string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L457)
+	q := r.query.Select("deduplicateDigests")
+	q = q.Arg("refs", refs)
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// FormatDigestChecksums converts image references to the lines that the
+// subject-checksums input of actions/attest-build-provenance reads. Each digest
+// yields one "hex  registry/image" line.
+func (r *Image) FormatDigestChecksums(ctx context.Context, refs []string) (string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L467)
+	if r.formatDigestChecksums != nil {
+		return *r.formatDigestChecksums, nil
+	}
+	q := r.query.Select("formatDigestChecksums")
+	q = q.Arg("refs", refs)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // A unique identifier for this Image.
@@ -126,23 +157,87 @@ func (r *Image) UnmarshalJSON(bs []byte) error {
 // ImageIsCurrentOpts contains options for Image.IsCurrent
 type ImageIsCurrentOpts struct {
 	//
+	// Platform of the image whose label the comparison reads.
+	//
+	//
+	// Default: "linux/amd64"
+	Platform Platform // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L238)
+	//
 	// Registry username.
 	//
-	RegistryUsername string // image (../../main.go:89:2)
+	RegistryUsername string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L241)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (../../main.go:92:2)
+	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L244)
 }
 
-// IsCurrent reports whether the rolling tag of an image was published from the
-// same definition. It returns false when the registry does not hold the tag.
-func (r *Image) IsCurrent(ctx context.Context, name string, definition *Directory, opts ...ImageIsCurrentOpts) (bool, error) { // image (../../main.go:81:1)
+// IsCurrent reports whether [Image.Publish] published an image from the same
+// definition. It returns false when the registry does not hold the image. It
+// compares only the definition, so it does not detect a new version of a base
+// image or a package that the definition does not pin.
+func (r *Image) IsCurrent(ctx context.Context, ref string, definition *Directory, opts ...ImageIsCurrentOpts) (bool, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L228)
 	assertNotNil("definition", definition)
 	if r.isCurrent != nil {
 		return *r.isCurrent, nil
 	}
 	q := r.query.Select("isCurrent")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+	}
+	q = q.Arg("ref", ref)
+	q = q.Arg("definition", definition)
+
+	var response bool
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// IsPrerelease reports whether a version has a pre-release identifier, such as
+// "v1.0.0-rc.1".
+func (r *Image) IsPrerelease(ctx context.Context, version string) (bool, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L434)
+	if r.isPrerelease != nil {
+		return *r.isPrerelease, nil
+	}
+	q := r.query.Select("isPrerelease")
+	q = q.Arg("version", version)
+
+	var response bool
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// ImagePlatformsOpts contains options for Image.Platforms
+type ImagePlatformsOpts struct {
+	//
+	// Registry username.
+	//
+	RegistryUsername string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L307)
+	//
+	// Registry password.
+	//
+	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L310)
+}
+
+// Platforms returns the platforms of a multi-platform image, such as
+// "linux/amd64". It leaves out the variant of each platform, such as "v8". The
+// list is empty when the image does not have an index of platforms. Platforms
+// sends one request, so it uses less of a rate limit than a pull does.
+func (r *Image) Platforms(ctx context.Context, ref string, opts ...ImagePlatformsOpts) ([]string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L301)
+	q := r.query.Select("platforms")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -153,20 +248,7 @@ func (r *Image) IsCurrent(ctx context.Context, name string, definition *Director
 			q = q.Arg("registryPassword", opts[i].RegistryPassword)
 		}
 	}
-	q = q.Arg("name", name)
-	q = q.Arg("definition", definition)
-
-	var response bool
-
-	q = q.Bind(&response)
-	return response, q.Execute(ctx)
-}
-
-// Platforms returns the platforms of an image, such as "linux/amd64". It sends
-// one request, so it uses less of a rate limit than a pull does.
-func (r *Image) Platforms(ctx context.Context, reference string) ([]string, error) { // image (../../main.go:233:1)
-	q := r.query.Select("platforms")
-	q = q.Arg("reference", reference)
+	q = q.Arg("ref", ref)
 
 	var response []string
 
@@ -177,40 +259,42 @@ func (r *Image) Platforms(ctx context.Context, reference string) ([]string, erro
 // ImagePublishOpts contains options for Image.Publish
 type ImagePublishOpts struct {
 	//
-	// Git commit that the image is built from.
+	// Source directory of the Dagger module that builds the image. Publish
+	// records its hash in a label of the image, which is-current reads.
 	//
-	Revision string // image (../../main.go:156:2)
+	Definition *Directory // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L91)
 	//
 	// Registry username.
 	//
-	RegistryUsername string // image (../../main.go:159:2)
+	RegistryUsername string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L94)
 	//
 	// Registry password.
 	//
-	RegistryPassword *Secret // image (../../main.go:162:2)
+	RegistryPassword *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L97)
 	//
 	// OIDC token request URL (ACTIONS_ID_TOKEN_REQUEST_URL in GitHub Actions).
 	//
-	OidcRequestURL string // image (../../main.go:165:2)
+	OidcRequestURL string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L100)
 	//
 	// Bearer token of the OIDC request (ACTIONS_ID_TOKEN_REQUEST_TOKEN in
-	// GitHub Actions).
+	// GitHub Actions). Publish does not sign the image without it.
 	//
-	OidcRequestToken *Secret // image (../../main.go:169:2)
+	OidcRequestToken *Secret // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L104)
 }
 
-// Publish pushes the platform variants as one image under each tag of the
-// version, and it signs the image when the caller sets oidcRequestToken. The
-// rolling tag moves last, so a failed publish leaves it on the previous image.
-// Publish returns a directory that holds digests.txt, which lists the published
-// digest for actions/attest-build-provenance.
-func (r *Image) Publish(name string, version string, variants []*Container, definition *Directory, opts ...ImagePublishOpts) *Directory { // image (../../main.go:144:1)
-	assertNotNil("definition", definition)
+// Publish pushes the platform variants as one image under each tag. It returns
+// one reference for each tag, such as "ghcr.io/acme/app:v1.2.3@sha256:hex".
+//
+// Publish pushes the first tag, and it signs the image when the caller sets
+// oidcRequestToken. It then moves the other tags. So when a push of the first
+// tag or a signature fails, the other tags still name the previous image. Pass
+// the exact version first, as [Image.VersionTags] returns it.
+func (r *Image) Publish(ctx context.Context, repository string, tags []string, variants []*Container, opts ...ImagePublishOpts) ([]string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L80)
 	q := r.query.Select("publish")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `revision` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Revision) {
-			q = q.Arg("revision", opts[i].Revision)
+		// `definition` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Definition) {
+			q = q.Arg("definition", opts[i].Definition)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -229,25 +313,147 @@ func (r *Image) Publish(name string, version string, variants []*Container, defi
 			q = q.Arg("oidcRequestToken", opts[i].OidcRequestToken)
 		}
 	}
-	q = q.Arg("name", name)
-	q = q.Arg("version", version)
+	q = q.Arg("repository", repository)
+	q = q.Arg("tags", tags)
 	q = q.Arg("variants", variants)
-	q = q.Arg("definition", definition)
 
-	return new(Directory).WithGraphQLQuery(q)
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
-// Registry namespace that holds the images, such as "ghcr.io/macropower".
-func (r *Image) Registry(ctx context.Context) (string, error) { // image (../../main.go:57:2)
-	if r.registry != nil {
-		return *r.registry, nil
+// RegistryHost returns the host and the optional port of an image repository.
+// For example, "ghcr.io/acme/app" yields "ghcr.io".
+func (r *Image) RegistryHost(ctx context.Context, repository string) (string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L476)
+	if r.registryHost != nil {
+		return *r.registryHost, nil
 	}
-	q := r.query.Select("registry")
+	q := r.query.Select("registryHost")
+	q = q.Arg("repository", repository)
 
 	var response string
 
 	q = q.Bind(&response)
 	return response, q.Execute(ctx)
+}
+
+// ImageVersionTagsOpts contains options for Image.VersionTags
+type ImageVersionTagsOpts struct {
+	//
+	// Tag that names the last published version.
+	//
+	//
+	// Default: "latest"
+	Rolling string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L450)
+}
+
+// VersionTags returns the image tags of a version, with the exact version
+// first. For example, "v1.2.3" yields "v1.2.3", "v1.2", "v1", and "latest". A
+// pre-release version yields only the exact version.
+func (r *Image) VersionTags(ctx context.Context, version string, opts ...ImageVersionTagsOpts) ([]string, error) { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L444)
+	q := r.query.Select("versionTags")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `rolling` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Rolling) {
+			q = q.Arg("rolling", opts[i].Rolling)
+		}
+	}
+	q = q.Arg("version", version)
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// ImageWithMetadataOpts contains options for Image.WithMetadata
+type ImageWithMetadataOpts struct {
+	//
+	// Name of the image.
+	//
+	Title string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L381)
+	//
+	// Summary of what the image holds.
+	//
+	Description string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L384)
+	//
+	// URL of the source repository. GitHub Packages links the image to it.
+	//
+	Source string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L387)
+	//
+	// URL of the page that describes the image.
+	//
+	URL string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L390)
+	//
+	// Image version, such as "v1.2.3".
+	//
+	Version string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L393)
+	//
+	// Git commit that the image is built from.
+	//
+	Revision string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L396)
+	//
+	// Build time in the format of RFC 3339. Each new value changes the digest of
+	// the image.
+	//
+	Created string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L400)
+	//
+	// Person or organization that distributes the image.
+	//
+	Vendor string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L403)
+	//
+	// SPDX license expression, such as "Apache-2.0".
+	//
+	Licenses string // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L406)
+}
+
+// WithMetadata sets the OCI metadata of an image as labels and as annotations.
+// It skips each argument that the caller leaves empty.
+func (r *Image) WithMetadata(ctr *Container, opts ...ImageWithMetadataOpts) *Container { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L376)
+	assertNotNil("ctr", ctr)
+	q := r.query.Select("withMetadata")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `title` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Title) {
+			q = q.Arg("title", opts[i].Title)
+		}
+		// `description` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Description) {
+			q = q.Arg("description", opts[i].Description)
+		}
+		// `source` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Source) {
+			q = q.Arg("source", opts[i].Source)
+		}
+		// `url` optional argument
+		if !querybuilder.IsZeroValue(opts[i].URL) {
+			q = q.Arg("url", opts[i].URL)
+		}
+		// `version` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Version) {
+			q = q.Arg("version", opts[i].Version)
+		}
+		// `revision` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Revision) {
+			q = q.Arg("revision", opts[i].Revision)
+		}
+		// `created` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Created) {
+			q = q.Arg("created", opts[i].Created)
+		}
+		// `vendor` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Vendor) {
+			q = q.Arg("vendor", opts[i].Vendor)
+		}
+		// `licenses` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Licenses) {
+			q = q.Arg("licenses", opts[i].Licenses)
+		}
+	}
+	q = q.Arg("ctr", ctr)
+
+	return new(Container).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Image as a Node.
@@ -259,28 +465,19 @@ func (r *Image) AsNode() Node {
 // ImageOpts contains options for Query.Image
 type ImageOpts struct {
 	//
-	// Registry namespace that holds the images.
+	// Plain HTTP registry service that serves the host of each repository, such
+	// as a local registry in a test.
 	//
-	//
-	// Default: "ghcr.io/macropower"
-	Registry string // image (../../main.go:66:2)
-	//
-	// Plain HTTP registry service to push to. The tests of this module set it.
-	//
-	Service *Service // image (../../main.go:69:2)
+	RegistryService *Service // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L62)
 }
 
 // New creates an [Image] module.
-func (r *Query) Image(opts ...ImageOpts) *Image { // image (../../main.go:63:1)
+func (r *Query) Image(opts ...ImageOpts) *Image { // image (https://github.com/MacroPower/x/tree/dc631a77da456ef0e0a0aa2a28d381068ba2dc74/main.go#L58)
 	q := r.query.Select("image")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `registry` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Registry) {
-			q = q.Arg("registry", opts[i].Registry)
-		}
-		// `service` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Service) {
-			q = q.Arg("service", opts[i].Service)
+		// `registryService` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryService) {
+			q = q.Arg("registryService", opts[i].RegistryService)
 		}
 	}
 

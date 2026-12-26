@@ -11,9 +11,6 @@
     ":timezone(America/New_York)",
     "helpers:pinGitHubActionDigests",
   ],
-  // This list replaces the one of config:recommended, which leaves out the
-  // images that toolchains/image/tests uses.
-  ignorePaths: ["**/node_modules/**"],
   packageRules: [
     {
       addLabels: ["type/major"],
@@ -111,7 +108,7 @@
     //   baseImage = "debian:13-slim@sha256:..."
     {
       customType: "regex",
-      managerFilePatterns: ["/^(?:apps|ci|mirror|toolchains)/.+\\.go$/"],
+      managerFilePatterns: ["/^(?:apps|ci|mirror)/.+\\.go$/"],
       matchStrings: [
         '// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+(?:const )?(?:\\w+\\s*= )?"(?:[^"@]*:)?(?<currentValue>[^":@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"',
       ],

@@ -29,11 +29,11 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Tests", description: "Tests exercises the image module.", sourceMap: sourceMap("main.go", 37, 6))
+      typeDef.withObject("Tests", description: "Tests exercises the image module.", sourceMap: sourceMap("main.go", 40, 6))
         .withFunction(
           function("All", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("All runs every test and reports the first failure.")
-            .withSourceMap(sourceMap("main.go", 42, 1))
+            .withSourceMap(sourceMap("main.go", 45, 1))
             .withCheck
         )
         .withConstructor(function("", typeDef.withObject("Tests")))

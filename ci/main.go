@@ -30,7 +30,8 @@ const (
 	toolchainRepo = "github.com/MacroPower/x"
 
 	// Docker Hub is the only registry that publishes this image.
-	golangciImage = "docker.io/golangci/golangci-lint:v2.16.0-alpine" // renovate: datasource=docker depName=docker.io/golangci/golangci-lint
+	// renovate: datasource=docker depName=docker.io/golangci/golangci-lint
+	golangciImage = "docker.io/golangci/golangci-lint:v2.16.0-alpine"
 
 	// packagesURL is the page that lists the published images.
 	packagesURL = "https://github.com/MacroPower/containers/pkgs/container"
@@ -39,9 +40,11 @@ const (
 	tableStart = "<!-- images:start -->"
 	tableEnd   = "<!-- images:end -->"
 
-	renovateConfig  = ".github/renovate.json5"
-	renovateImage   = "public.ecr.aws/docker/library/node:24-slim" // renovate: datasource=docker depName=public.ecr.aws/docker/library/node
-	renovateVersion = "45.49.13"                                   // renovate: datasource=npm depName=renovate
+	renovateConfig = ".github/renovate.json5"
+	// renovate: datasource=docker depName=public.ecr.aws/docker/library/node
+	renovateImage = "public.ecr.aws/docker/library/node:24-slim"
+	// renovate: datasource=npm depName=renovate
+	renovateVersion = "45.49.13"
 )
 
 var (

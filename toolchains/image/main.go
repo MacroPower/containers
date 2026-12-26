@@ -31,7 +31,8 @@ const (
 	// definitionLabel holds the hash of the files that define an image.
 	definitionLabel = "io.github.macropower.containers.definition"
 
-	craneImage = "gcr.io/go-containerregistry/crane:v0.22.1" // renovate: datasource=docker depName=gcr.io/go-containerregistry/crane
+	// renovate: datasource=docker depName=gcr.io/go-containerregistry/crane
+	craneImage = "gcr.io/go-containerregistry/crane:v0.22.1"
 )
 
 // retryDelays holds the wait before each new attempt after a rate limit.

@@ -17,9 +17,12 @@ import (
 )
 
 const (
-	registryImage = "public.ecr.aws/docker/library/registry:3"     // renovate: datasource=docker depName=public.ecr.aws/docker/library/registry
-	craneImage    = "gcr.io/go-containerregistry/crane:v0.22.1"    // renovate: datasource=docker depName=gcr.io/go-containerregistry/crane
-	fixtureImage  = "public.ecr.aws/docker/library/debian:13-slim" // renovate: datasource=docker depName=public.ecr.aws/docker/library/debian
+	// renovate: datasource=docker depName=public.ecr.aws/docker/library/registry
+	registryImage = "public.ecr.aws/docker/library/registry:3"
+	// renovate: datasource=docker depName=gcr.io/go-containerregistry/crane
+	craneImage = "gcr.io/go-containerregistry/crane:v0.22.1"
+	// renovate: datasource=docker depName=public.ecr.aws/docker/library/debian
+	fixtureImage = "public.ecr.aws/docker/library/debian:13-slim"
 
 	// htpasswd holds the bcrypt hash of password for the user "fixture".
 	username = "fixture"

@@ -96,8 +96,8 @@ enforces that rule for this repository and for the imported toolchains.
 
 2. Copy `apps/ldap-debug/main.go` to `apps/my-app/main.go`. Change the package
    name, the type name, the constants, `Build`, and `testPlatform`.
-3. Add a `// renovate:` comment to each pinned version, so that Renovate updates
-   it.
+3. Add a `// renovate:` comment on the line before each pinned version, so that
+   Renovate updates it.
 4. Run `task generate` and `task check`.
 5. After the merge, run the `release` workflow by hand with `force` selected. The
    first publish needs `force`, because GHCR denies a read of a package that does

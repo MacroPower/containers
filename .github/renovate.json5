@@ -96,14 +96,18 @@
     },
   ],
   customManagers: [
-    // Versions and images in Go constants and in lists of strings, such as:
-    //   version   = "1.2.3" // renovate: datasource=pypi depName=requests
-    //   baseImage = "debian:13-slim@sha256:..." // renovate: datasource=docker depName=debian
+    // Versions and images in Go constants and in lists of strings. The comment
+    // is on the line before the value, because gofmt aligns the comments that
+    // follow a value, and a longer or shorter version breaks the alignment:
+    //   // renovate: datasource=pypi depName=requests
+    //   version = "1.2.3"
+    //   // renovate: datasource=docker depName=debian
+    //   baseImage = "debian:13-slim@sha256:..."
     {
       customType: "regex",
       managerFilePatterns: ["/^(?:apps|ci|mirror|toolchains)/.+\\.go$/"],
       matchStrings: [
-        '"(?:[^"@]*:)?(?<currentValue>[^":@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?",?\\s*// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)',
+        '// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+(?:const )?(?:\\w+\\s*= )?"(?:[^"@]*:)?(?<currentValue>[^":@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"',
       ],
       versioningTemplate: "{{#if (equals datasource 'docker')}}docker{{else}}semver-coerced{{/if}}",
     },

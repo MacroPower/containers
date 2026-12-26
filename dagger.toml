@@ -18,3 +18,19 @@ is-module = true
 name = "tests"
 clients = ["./toolchains/image"]
 
+[modules.ldap-debug]
+source = "apps/ldap-debug"
+
+[sdks.go.scopes."apps/ldap-debug"]
+is-module = true
+name = "ldap-debug"
+clients = ["./toolchains/image"]
+
+[modules.kubernetes-python]
+source = "apps/kubernetes-python"
+
+[sdks.go.scopes."apps/kubernetes-python"]
+is-module = true
+name = "kubernetes-python"
+clients = ["./toolchains/image"]
+

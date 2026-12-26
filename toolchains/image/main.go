@@ -1,6 +1,7 @@
 // Image publishes the container images of the app modules. It pushes a
 // multi-platform image under each tag of its version, signs the image with
-// cosign, and reports whether the registry already holds an image.
+// cosign, and reports whether the registry already holds an image. It also
+// copies upstream images to the registry.
 package image
 
 import (
@@ -89,19 +90,9 @@ func (m *Image) IsCurrent(
 	}
 
 	repository := m.Registry + "/" + name
-	host := release.RegistryHost(repository)
-	args := []string{"crane", "config", "--platform", "linux/amd64", repository + ":" + release.RollingTag}
-	ctr := withRegistryConfig(core.NewContainer().From(craneImage), host, registryUsername, registryPassword)
-	if m.Service != nil {
-		hostname, _, _ := strings.Cut(host, ":")
-		ctr = ctr.WithServiceBinding(hostname, m.Service)
-		args = append(args, "--insecure")
-	}
-	ctr = ctr.
-		// The cache key of a command does not cover the contents of the
-		// registry, so each read needs a key of its own.
-		WithEnvVariable("CACHE_BUSTER", time.Now().String()).
-		WithExec(args, core.ContainerWithExecOpts{Expect: core.ReturnTypeAny})
+	ctr := m.crane(registryUsername, registryPassword,
+		core.ContainerWithExecOpts{Expect: core.ReturnTypeAny},
+		"config", "--platform", "linux/amd64", repository+":"+release.RollingTag)
 
 	code, err := ctr.ExitCode(ctx)
 	if err != nil {
@@ -197,6 +188,50 @@ func (m *Image) Publish(
 
 	return core.NewDirectory().
 		WithNewFile("digests.txt", release.FormatDigestChecksums(append(refs, rolling...))), nil
+}
+
+// Copy copies an upstream image to the registry. The copy keeps the digest and
+// every platform of the upstream image.
+//
+// +cache="never"
+func (m *Image) Copy(
+	ctx context.Context,
+	// Upstream image, such as "docker.io/library/debian:13-slim@sha256:...".
+	source string,
+	// Image name in the registry namespace, such as "mirror/debian".
+	name string,
+	// Tag to publish, such as "13-slim".
+	tag string,
+	// Registry username.
+	// +optional
+	registryUsername string,
+	// Registry password.
+	// +optional
+	registryPassword *core.Secret,
+) error {
+	target := m.Registry + "/" + name + ":" + tag
+	_, err := m.crane(registryUsername, registryPassword, core.ContainerWithExecOpts{}, "copy", source, target).Sync(ctx)
+	if err != nil {
+		return fmt.Errorf("copy %s to %s: %w", source, target, err)
+	}
+	return nil
+}
+
+// crane returns a container that ran a crane command with access to the
+// registry.
+func (m *Image) crane(username string, password *core.Secret, opts core.ContainerWithExecOpts, args ...string) *core.Container {
+	host := release.RegistryHost(m.Registry)
+	ctr := withRegistryConfig(core.NewContainer().From(craneImage), host, username, password)
+	if m.Service != nil {
+		hostname, _, _ := strings.Cut(host, ":")
+		ctr = ctr.WithServiceBinding(hostname, m.Service)
+		args = append(args, "--insecure")
+	}
+	return ctr.
+		// The cache key of a command does not cover the contents of the
+		// registry, so each command needs a key of its own.
+		WithEnvVariable("CACHE_BUSTER", time.Now().String()).
+		WithExec(append([]string{"crane"}, args...), opts)
 }
 
 // hashDefinition returns the hash of the files that define an image.

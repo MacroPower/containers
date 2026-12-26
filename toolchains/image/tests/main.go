@@ -66,6 +66,29 @@ func (t *Tests) All(ctx context.Context) error {
 	if err := expectCurrent(ctx, module, changed, false); err != nil {
 		return fmt.Errorf("changed definition: %w", err)
 	}
+	if err := copyImage(ctx, module, service); err != nil {
+		return fmt.Errorf("copy: %w", err)
+	}
+	return nil
+}
+
+// copyImage copies an upstream image and verifies that the copy has the same
+// digest.
+func copyImage(ctx context.Context, module *image.Image, service *core.Service) error {
+	if err := module.Copy(ctx, registryImage, "mirror/registry", "3"); err != nil {
+		return err
+	}
+	want, err := crane(ctx, service, "digest", registryImage)
+	if err != nil {
+		return fmt.Errorf("read upstream digest: %w", err)
+	}
+	got, err := crane(ctx, service, "digest", registry+"/mirror/registry:3")
+	if err != nil {
+		return fmt.Errorf("read digest of the copy: %w", err)
+	}
+	if got != want {
+		return fmt.Errorf("%w: digest %s, want %s", errUnexpected, got, want)
+	}
 	return nil
 }
 

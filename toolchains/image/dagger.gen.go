@@ -161,6 +161,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Image).IsCurrent(&parent, ctx, name, definition, registryUsername, registryPassword)
+		case "Platforms":
+			var parent Image
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var reference string
+			if inputArgs["reference"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["reference"]), &reference)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg reference", err))
+				}
+			}
+			return (*Image).Platforms(&parent, ctx, reference)
 		case "Publish":
 			var parent Image
 			err = json.Unmarshal(parentJSON, &parent)

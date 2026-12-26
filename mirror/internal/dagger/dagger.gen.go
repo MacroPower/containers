@@ -15,10 +15,8 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
-type ContainerOpts = core.ContainerOpts
 type ID = core.ID
 type Node = core.Node
-type Platform = core.Platform
 type Secret = core.Secret
 
 // Client borrows a shared connection. Its API contains only the bound module.

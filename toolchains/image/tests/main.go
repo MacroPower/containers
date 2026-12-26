@@ -147,6 +147,16 @@ func copyImage(ctx context.Context, module *image.Image, service *core.Service) 
 	if got != want {
 		return fmt.Errorf("%w: digest %s, want %s", errUnexpected, got, want)
 	}
+
+	platforms, err := module.Platforms(ctx, registry+"/mirror/registry:3")
+	if err != nil {
+		return err
+	}
+	for _, platform := range []string{"linux/amd64", "linux/arm64"} {
+		if !slices.Contains(platforms, platform) {
+			return fmt.Errorf("%w: platforms %v do not contain %s", errUnexpected, platforms, platform)
+		}
+	}
 	return nil
 }
 

@@ -1,0 +1,5 @@
+name = "ldap-debug"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"

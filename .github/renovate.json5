@@ -1,50 +1,109 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
     "config:recommended",
-    "docker:enableMajor",
+    ":automergeMinor",
+    ":automergeDigest",
     ":dependencyDashboard",
     ":disableRateLimiting",
+    ":semanticCommits",
+    ":separateMajorReleases",
     ":timezone(America/New_York)",
-    ":semanticCommits"
+    "helpers:pinGitHubActionDigests",
   ],
-  "dependencyDashboardTitle": "Renovate Dashboard 🤖",
-  "suppressNotifications": ["prEditedNotification", "prIgnoreNotification"],
-  "packageRules": [
+  // This list replaces the one of config:recommended, which leaves out the
+  // images that toolchains/image/tests uses.
+  ignorePaths: ["**/node_modules/**"],
+  packageRules: [
     {
-      "addLabels": ["renovate/container", "type/major"],
-      "additionalBranchPrefix": "{{parentDir}}-",
-      "commitMessageExtra": " ( {{currentVersion}} → {{newVersion}} )",
-      "commitMessagePrefix": "feat({{parentDir}})!: ",
-      "commitMessageTopic": "{{depName}}",
-      "labels": ["app/{{parentDir}}"],
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["apps/**/Dockerfile"],
-      "matchUpdateTypes": ["major"]
+      addLabels: ["type/major"],
+      matchUpdateTypes: ["major"],
     },
     {
-      "addLabels": ["renovate/container", "type/minor"],
-      "additionalBranchPrefix": "{{parentDir}}-",
-      "commitMessageExtra": "( {{currentVersion}} → {{newVersion}} )",
-      "commitMessageTopic": "{{depName}}",
-      "labels": ["app/{{parentDir}}"],
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["apps/**/Dockerfile"],
-      "matchUpdateTypes": ["minor"],
-      "semanticCommitScope": "{{parentDir}}",
-      "semanticCommitType": "feat"
+      addLabels: ["type/minor"],
+      matchUpdateTypes: ["minor"],
     },
     {
-      "addLabels": ["renovate/container", "type/patch"],
-      "additionalBranchPrefix": "{{parentDir}}-",
-      "commitMessageExtra": "( {{currentVersion}} → {{newVersion}} )",
-      "commitMessageTopic": "{{depName}}",
-      "labels": ["app/{{parentDir}}"],
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["apps/**/Dockerfile"],
-      "matchUpdateTypes": ["patch"],
-      "semanticCommitScope": "{{parentDir}}",
-      "semanticCommitType": "fix"
-    }
-  ]
+      addLabels: ["type/patch"],
+      matchUpdateTypes: ["patch"],
+    },
+    {
+      addLabels: ["renovate/container"],
+      matchFileNames: ["apps/**"],
+    },
+    // The commit scope names the app, such as fix(ldap-debug).
+    {
+      matchFileNames: ["apps/**"],
+      semanticCommitScope: "{{parentDir}}",
+      semanticCommitType: "fix",
+    },
+    // Python minors can break the scripts that users mount in the image, so
+    // they wait for review.
+    {
+      matchFileNames: ["apps/kubernetes-python/**"],
+      matchPackageNames: ["public.ecr.aws/docker/library/python"],
+      matchUpdateTypes: ["minor"],
+      automerge: false,
+    },
+    // The suite must match the Debian release of baseImage in
+    // apps/ldap-debug/main.go. The image tag holds the upstream version, which
+    // ends at the plus sign of the package version.
+    {
+      matchDatasources: ["deb"],
+      matchPackageNames: ["ldap-utils"],
+      registryUrls: ["https://deb.debian.org/debian?suite=trixie&components=main&binaryArch=amd64"],
+      extractVersion: "^(?<version>[^+-]+)",
+      versioning: "semver-coerced",
+    },
+    // `task dagger:update` updates the Dagger CLI and the Go SDK together.
+    {
+      matchManagers: ["github-actions"],
+      matchPackageNames: ["dagger/dagger"],
+      enabled: false,
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: [
+        "dagger.io/dagger",
+        "github.com/dagger/**",
+        "go.opentelemetry.io/**",
+        "github.com/Khan/genqlient",
+        "github.com/vektah/gqlparser/v2",
+      ],
+      enabled: false,
+    },
+    // The workflow and the ci module run the same version of Renovate.
+    {
+      matchPackageNames: ["renovate", "ghcr.io/renovatebot/renovate"],
+      groupName: "renovate",
+    },
+    // devbox.json and the ci module run the same version of golangci-lint.
+    {
+      matchPackageNames: ["golangci-lint", "docker.io/golangci/golangci-lint"],
+      groupName: "golangci-lint",
+    },
+  ],
+  customManagers: [
+    // Versions and images in Go constants, such as:
+    //   version   = "1.2.3" // renovate: datasource=pypi depName=requests
+    //   baseImage = "debian:13-slim@sha256:..." // renovate: datasource=docker depName=debian
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^(?:apps|ci|toolchains)/.+\\.go$/"],
+      matchStrings: [
+        '"(?:[^"@]*:)?(?<currentValue>[^":@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"\\s*// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)',
+      ],
+      versioningTemplate: "{{#if (equals datasource 'docker')}}docker{{else}}semver-coerced{{/if}}",
+    },
+    // Versions in shell scripts, such as:
+    //   export TOOL_VERSION="1.2.3" # renovate: datasource=github-releases depName=owner/tool
+    {
+      customType: "regex",
+      managerFilePatterns: ["/\\.sh$/"],
+      matchStrings: [
+        '"(?<currentValue>v?[0-9][^"]*)"\\s*#\\s*renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)',
+      ],
+      versioningTemplate: "semver-coerced",
+    },
+  ],
 }

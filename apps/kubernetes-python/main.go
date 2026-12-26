@@ -22,7 +22,7 @@ const (
 	version         = "37.0.3" // renovate: datasource=pypi depName=kubernetes
 	requestsVersion = "2.34.2" // renovate: datasource=pypi depName=requests
 
-	baseImage = "public.ecr.aws/docker/library/python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc"
+	baseImage = "public.ecr.aws/docker/library/python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc" // renovate: datasource=docker depName=public.ecr.aws/docker/library/python
 )
 
 // errVersion indicates that the image holds another version than its tag.

@@ -1,0 +1,20 @@
+[modules]
+
+[modules.go-sdk]
+source = "dagger.io/sdk/go"
+
+[sdks.go]
+module = "go-sdk"
+
+[sdks.go.scopes."toolchains/image"]
+is-module = true
+name = "image"
+
+[modules.image-tests]
+source = "toolchains/image/tests"
+
+[sdks.go.scopes."toolchains/image/tests"]
+is-module = true
+name = "tests"
+clients = ["./toolchains/image"]
+

@@ -1,0 +1,7 @@
+# Dagger loads each module from these generated files, so commit them.
+.dagger-generated.json linguist-generated
+dagger-module.toml linguist-generated
+dagger.gen.go linguist-generated
+**/cmd/*-dispatch/** linguist-generated
+**/internal/dagger/** linguist-generated
+dagger.lock linguist-generated
